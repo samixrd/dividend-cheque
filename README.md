@@ -12,7 +12,7 @@ historically-valued reward cheque:
 - **Trading performance** — CoinGecko wallet PnL (realized + unrealized, all-time, Solana) with an explicit methodology.
 - **Reward offset %** — calculated *only* when the reward window and the PnL period are provably
   compatible; otherwise the reason it is withheld is printed instead of a blended number.
-- **Tear-off stub**, canonical share link (`/?w=<wallet>&days=90`), and receipt-image export.
+- **Tear-off stub**, canonical share link (`/dashboard?w=<wallet>&days=90`; legacy `/?w=…` links redirect there), and receipt-image export.
 
 A transfer is not automatically a dividend. Incoming transfers are classified deterministically as
 **confirmed reward** (known reward asset *and* sender is the verified StonkFun distributor wallet),
@@ -30,6 +30,11 @@ npm install
 cp .env.example .env.local   # then set COINGECKO_API_KEY (see below)
 npm run dev                  # http://localhost:3000
 ```
+
+**Site structure:** `/` is the public landing page (product story, methodology, FAQ);
+`/dashboard` is the application (wallet analysis, cheque, payout history with filters/sorting/pagination,
+PnL panel, methodology view). Both share the shadcn/ui design system in `components/ui/` (Tailwind v4 tokens in
+`app/globals.css`, paper-cheque styles in `app/cheque.css`). Legacy share links `/?w=…` redirect to `/dashboard?w=…`.
 
 Try the built-in **demo wallet** button: a real public wallet (`4EjLEerv…85FfP5`) that received
 multiple NVDAx payouts from the verified StonkFun reward wallet. Its cheque is computed live —
