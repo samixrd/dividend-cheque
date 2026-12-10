@@ -17,6 +17,19 @@ export interface RawTransfer {
 
 export type Classification = "confirmed_reward" | "potential_reward" | "unclassified_incoming";
 
+export interface LineageResult {
+  status: "verified" | "unknown";
+  reason: string;
+  generatingMint?: string;
+  generatingSymbol?: string;
+  generatingName?: string;
+  mechanism?: string;
+  evidenceUrl?: string;
+  tokenUrl?: string;
+  searchedCandidates?: number;
+  resolvedAt?: string;
+}
+
 export interface ValuedTransfer extends RawTransfer {
   classification: Classification;
   distributorLabel?: string;
@@ -26,6 +39,7 @@ export interface ValuedTransfer extends RawTransfer {
   valueUsdAtReceipt: number | null;
   currentPriceUsd: number | null;
   valueUsdCurrent: number | null;
+  lineage?: LineageResult;
 }
 
 export interface PnlTokenStat {

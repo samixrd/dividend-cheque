@@ -95,6 +95,39 @@ e.g. a 3.01247013 NVDAx payout on 2026-12-09 (plus QQQx/GOOGLx/METAx/TSLAx payou
   (plus `/.well-known/actions.json` discovery) that opens the cheque — no transaction is faked or
   requested. Normal share links are never labelled Blinks.
 
+## Reward Lineage
+
+New in the maturity release: for confirmed payouts, Dividend Cheque now attempts to attribute the
+**generating token** — the coin whose holders were paid — using only public, reproducible evidence
+(full investigation in [`LINEAGE.md`](LINEAGE.md)).
+
+**How a lineage is verified (all must hold):**
+
+1. An exact row in StonkFun's official payout ledger
+   (`GET /api/v2/tokens/{launchMint}/rewards/payouts`) matching **signature + holder + asset mint + raw amount**.
+2. That launch mint's official rewards record: `mode: "reward"` with quote == the payout asset.
+3. On-chain corroboration of the launch mint via Solana RPC: for transfer-tax coins, the Token-2022
+   `transferFeeConfig.withdrawWithheldAuthority` is a verified distributor; for trading-fee coins,
+   the official token record carries `rewardSource`.
+
+Anything else is labelled **Unknown** with the reason — attribution is never inferred from timestamps,
+amounts, symbols, or wallet co-occurrence. Candidate coins are discovered from StonkFun's official
+recent-launches index (by payout asset), ask-the-API only; a bounded global-feed scan covers very
+recent payouts. Search coverage (candidates checked) is disclosed per result.
+
+**Worked, reproducible example:** payout `23GHTNXz…` (0.37980143 NVDAx → `4eCzkf…6WLA`, 2026-12-10)
+resolves to generating token **NVIDIA DOGE (NVDGE)** — transfer-tax 1% — via the official ledger row
+plus on-chain mint config. Direct distributor transfers that never entered the ledger (e.g. the public
+demo wallet's 5KX-direct payouts) correctly remain **Unknown**.
+
+**What it cannot do (yet):** attribute payouts absent from the official ledger; search beyond the
+disclosed candidate caps; prove lineage for potential/unclassified transfers (not evaluated).
+CoinGecko's role is unchanged — transfers, token identity and USD pricing. CoinGecko data never
+proves payout origin; lineage evidence is the StonkFun ledger + Solana mint state.
+
+Demonstrate it: analyze wallet `4eCzkfXvwr5FitCbKtsnnaZx3X1HyXeeQoLj3TXG6WLA`, open Payout History →
+Details on the NVDAx row → “Reward lineage: Verified source” (NVDGE) with evidence links.
+
 ## Methodology & limitations (printed in-app too)
 
 - **Confirmed reward** = reward-asset mint (verified xStocks list, symbols spot-checked against

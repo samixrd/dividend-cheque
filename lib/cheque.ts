@@ -4,6 +4,7 @@ import {
   fetchCurrentPricesUsd, fetchRangePriceUsd, fetchHistoryPriceUsd, resolveCoinId, hasAnalystKey,
 } from "./coingecko";
 import { fetchIncomingTransfersRpc } from "./solanaRpc";
+import { resolveLineage, unknownLineage } from "./lineage";
 import { computeOffset, dedupeKey, parseAmount } from "./money";
 import type { ChequeResult, RawTransfer, ValuedTransfer } from "./types";
 
@@ -162,7 +163,20 @@ async function buildChequeInner(wallet: string, days: number): Promise<ChequeRes
     tradesScanExhaustive: exhaustive,
   });
 
+  // --- Reward lineage (official StonkFun ledger + on-chain corroboration; never inferred) ---
+  const lineageMap = confirmed.length
+    ? await resolveLineage(confirmed)
+    : new Map<string, import("./types").LineageResult>();
+  for (const v of [...confirmed, ...potential]) {
+    v.lineage = lineageMap.get(`${v.txHash}|${v.mint}|${v.amountRaw}`) ??
+      (v.classification === "potential_reward"
+        ? unknownLineage("Lineage is evaluated only for confirmed distributor payouts. This transfer's sender is not a verified distributor, so no generating source is attributed.")
+        : unknownLineage("No official payout-ledger row matched this signature."));
+  }
+  const lineageVerified = confirmed.filter((v) => v.lineage?.status === "verified").length;
+
   limitations.push(
+    `Reward lineage: ${lineageVerified} of ${confirmed.length} confirmed payout(s) have a verified generating token via the official StonkFun payout ledger + on-chain mint corroboration; the rest are honestly labelled unknown (payout transactions alone do not name the generating coin, and direct distributor transfers may not appear in the ledger).`,
     "CoinGecko PnL is all-time and wallet-wide; it is not the cost of receiving rewards and not tied to a specific generating coin. Payout transactions do not name the generating memecoin, so no per-coin PnL is attributed to rewards without evidence.",
     "Historical prices: nearest CoinGecko market-chart point to each receipt timestamp where available, otherwise CoinGecko's daily history price for the receipt date. Receipts with no price are excluded from totals and counted as unpriced.",
     "xStocks use scaled UI amounts (multiplier changes over time); amounts shown are the UI amounts reported for each transfer.",
@@ -186,6 +200,7 @@ async function buildChequeInner(wallet: string, days: number): Promise<ChequeRes
       ...c.t, classification: c.classification, distributorLabel: undefined,
       priceUsdAtReceipt: null, priceObservedAt: null, priceSource: "unavailable" as const, valueUsdAtReceipt: null,
       currentPriceUsd: null, valueUsdCurrent: null,
+      lineage: unknownLineage("Unclassified transfers are not evaluated for reward lineage."),
     })),
     totals: {
       confirmedHistoricalUsd: confirmedHist,

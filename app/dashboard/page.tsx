@@ -648,6 +648,46 @@ export default function DashboardPage() {
                       Transfer facts above come from {result?.sources.transfers === "coingecko-analyst" ? "CoinGecko Analyst wallet transfers" : "Solana RPC fallback"}; the classification is our deterministic rule applied to those facts — inferred, not part of the transfer itself. Historical prices are CoinGecko observations nearest the receipt time (or the daily price), so values are close approximations, not tick-exact fills.
                     </p>
                   </div>
+                  <div className="border-t border-border pt-4">
+                    <h3 className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+                      Reward lineage
+                      {selectedTx.lineage?.status === "verified"
+                        ? <Badge className="bg-success/15 text-success border-success/30 hover:bg-success/15">Verified source</Badge>
+                        : <Badge variant="outline">Unknown source</Badge>}
+                    </h3>
+                    {selectedTx.lineage?.status === "verified" && selectedTx.lineage.generatingMint ? (
+                      <div className="mt-2 space-y-2.5 text-sm">
+                        <p>
+                          <span className="text-muted-foreground">Generating token: </span>
+                          <strong>{selectedTx.lineage.generatingName ?? selectedTx.lineage.generatingSymbol}</strong>
+                          {selectedTx.lineage.generatingSymbol && <span className="text-muted-foreground"> ({selectedTx.lineage.generatingSymbol})</span>}
+                        </p>
+                        <p className="break-all font-mono text-xs text-muted-foreground">{selectedTx.lineage.generatingMint}</p>
+                        {selectedTx.lineage.mechanism && <p className="leading-relaxed text-muted-foreground">{selectedTx.lineage.mechanism}</p>}
+                        <p className="leading-relaxed text-muted-foreground">{selectedTx.lineage.reason}</p>
+                        <div className="flex flex-wrap gap-2 pt-1">
+                          {selectedTx.lineage.tokenUrl && (
+                            <Button asChild variant="outline" size="sm">
+                              <a href={selectedTx.lineage.tokenUrl} target="_blank" rel="noreferrer">Token page <ExternalLink className="size-3.5" /></a>
+                            </Button>
+                          )}
+                          {selectedTx.lineage.evidenceUrl && (
+                            <Button asChild variant="ghost" size="sm">
+                              <a href={selectedTx.lineage.evidenceUrl} target="_blank" rel="noreferrer">Official ledger evidence <ExternalLink className="size-3.5" /></a>
+                            </Button>
+                          )}
+                          <Button asChild variant="ghost" size="sm">
+                            <a href={`https://solscan.io/token/${selectedTx.lineage.generatingMint}`} target="_blank" rel="noreferrer">Mint on Solscan <ExternalLink className="size-3.5" /></a>
+                          </Button>
+                        </div>
+                      </div>
+                    ) : (
+                      <p className="mt-2 leading-relaxed text-muted-foreground">
+                        {selectedTx.lineage?.reason ?? "No lineage evaluation available for this transfer."}{" "}
+                        Distributor identity ({selectedTx.distributorLabel ?? "unverified sender"}) is established above; the generating coin is not — payout transactions do not name it, and no official ledger row matched.
+                      </p>
+                    )}
+                  </div>
                   <Button asChild className="w-full">
                     <a href={`https://solscan.io/tx/${selectedTx.txHash}`} target="_blank" rel="noreferrer">
                       View on Solscan <ExternalLink className="size-4" />
