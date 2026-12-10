@@ -1,0 +1,401 @@
+{
+  "generatedAt": "2026-12-10T13:09:08.670Z",
+  "hasKey": true,
+  "checks": [
+    {
+      "name": "CoinGecko Pro /ping with configured key",
+      "ok": true,
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "CoinGecko /key usage endpoint",
+      "ok": true,
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "GET /onchain/networks/solana/wallets/{demo}/transfers?direction=in",
+      "ok": true,
+      "detail": "HTTP 200, 5 transfers on page 1, next_cursor=present"
+    },
+    {
+      "name": "Distributor NVDAx outflows include demo wallet",
+      "ok": true,
+      "detail": "HTTP 200, 5 NVDAx payout(s) to demo wallet on page 1"
+    },
+    {
+      "name": "Three actual transfers valued at receipt timestamps",
+      "ok": true,
+      "detail": "2026-12-10T11:55:03Z 0.00973849 NVDAx @ $133.53650109830855 | 2026-12-09T17:06:30Z 0.01132789 NVDAx @ $132.2170706960249 | 2026-12-09T16:19:42Z 0.45660044 NVDAx @ $133.09392801115501"
+    },
+    {
+      "name": "Reward-asset registry mints resolve on CoinGecko",
+      "ok": true,
+      "detail": "all symbols match"
+    },
+    {
+      "name": "GET /onchain/wallets/{demo}/pnl?networks=solana",
+      "ok": true,
+      "detail": "realized=103857.20196564164 unrealized=-28042.291787919134 tokens=333"
+    },
+    {
+      "name": "GET /onchain/wallets/{demo}/balances?networks=solana",
+      "ok": true,
+      "detail": "total_value_usd=4512.59467262456"
+    },
+    {
+      "name": "Public (no-key) wallet PnL correctly rejects",
+      "ok": true,
+      "detail": "HTTP 401"
+    },
+    {
+      "name": "Public current price works without key",
+      "ok": true,
+      "detail": "NVDAx $132.7"
+    }
+  ],
+  "sampleIncoming": [
+    {
+      "block_number": 479809423,
+      "tx_hash": "2aCT2mZWF3BKHdmcqe446EBTVVQ2iWkVCT7BdBkGUrUdAUMghf1eiGjRmb4bYWw6ghvPqeo7kXU3D3twYW6AC24J",
+      "direction": "in",
+      "token_address": "Pren1FvFX6J3E4kXhJuCiAD5aDmGEb7qJRncwA8Lkhw",
+      "amount_raw": "2669577",
+      "amount": "0.002669577",
+      "block_timestamp": "2026-12-10T13:03:40Z",
+      "from_address": "5KXDF6QnqhBj72hDtJNkkpFaQVUfbFXNybMsp3DiK6tD",
+      "to_address": "4EjLEerv4zEuKbZ4DXoCN7bnxWhqLNvUVoz89DX5FfP5",
+      "name": "Anthropic PreStocks",
+      "symbol": "ANTHRP",
+      "decimals": 9
+    },
+    {
+      "block_number": 479807995,
+      "tx_hash": "5ztaaZ2rDVp8NUUETKGw12dvzsXkWX7gGGbLms4UobHi9KVNx52u7rv2sxNFe3JCtkJ9jXUjf9cs7yh4HVEgPBey",
+      "direction": "in",
+      "token_address": "Pren1FvFX6J3E4kXhJuCiAD5aDmGEb7qJRncwA8Lkhw",
+      "amount_raw": "1537399",
+      "amount": "0.001537399",
+      "block_timestamp": "2026-12-10T12:58:32Z",
+      "from_address": "5KXDF6QnqhBj72hDtJNkkpFaQVUfbFXNybMsp3DiK6tD",
+      "to_address": "4EjLEerv4zEuKbZ4DXoCN7bnxWhqLNvUVoz89DX5FfP5",
+      "name": "Anthropic PreStocks",
+      "symbol": "ANTHRP",
+      "decimals": 9
+    },
+    {
+      "block_number": 479807785,
+      "tx_hash": "2VEHQnvSVA44C5HA5uTtg9Hu2SKkaALw14HEzy7fN3zsERn2pQLnnfjHQLjhCMHuJqmdom6uPPKDbtu8PYeELMaG",
+      "direction": "in",
+      "token_address": "Xs3oZwbHvqis4NYcf4YKWmEia2eC84wSiVrcYcTqpH8",
+      "amount_raw": "7589068",
+      "amount": "0.07589068",
+      "block_timestamp": "2026-12-10T12:57:48Z",
+      "from_address": "5KXDF6QnqhBj72hDtJNkkpFaQVUfbFXNybMsp3DiK6tD",
+      "to_address": "4EjLEerv4zEuKbZ4DXoCN7bnxWhqLNvUVoz89DX5FfP5",
+      "name": "SpaceX xStock",
+      "symbol": "SPCXx",
+      "decimals": 8
+    },
+    {
+      "block_number": 479806360,
+      "tx_hash": "3TfEBkMhwwq4en3dHTDgdbWtZZd1jZZ9gjHXuxkHT43CnjzfM1TA7t7SbgJm45QuLrR5ypmaHvku6A4KXsdzT9Ue",
+      "direction": "in",
+      "token_address": "HsRpHQn6VbyMs5b5j5SV6xQ2VvpvvCCzu19GjytVSCoz",
+      "amount_raw": "29943632839",
+      "amount": "29.943632839",
+      "block_timestamp": "2026-12-10T12:52:41Z",
+      "from_address": "5KXDF6QnqhBj72hDtJNkkpFaQVUfbFXNybMsp3DiK6tD",
+      "to_address": "4EjLEerv4zEuKbZ4DXoCN7bnxWhqLNvUVoz89DX5FfP5",
+      "name": "STRK",
+      "symbol": "STRK",
+      "decimals": 9
+    },
+    {
+      "block_number": 479805835,
+      "tx_hash": "5FRdc5CMCiYYerbM2nCqbpTNCxeRDF7uXFS2ppHaNmk99Sv9HyLd5US2zMpvqMDUn7oAvf5z2mJ3Ln3Qy9XRJDBr",
+      "direction": "in",
+      "token_address": "Xs3oZwbHvqis4NYcf4YKWmEia2eC84wSiVrcYcTqpH8",
+      "amount_raw": "5261104",
+      "amount": "0.05261104",
+      "block_timestamp": "2026-12-10T12:50:48Z",
+      "from_address": "5KXDF6QnqhBj72hDtJNkkpFaQVUfbFXNybMsp3DiK6tD",
+      "to_address": "4EjLEerv4zEuKbZ4DXoCN7bnxWhqLNvUVoz89DX5FfP5",
+      "name": "SpaceX xStock",
+      "symbol": "SPCXx",
+      "decimals": 8
+    }
+  ],
+  "distributorNvdaXPayoutsToDemo": [
+    {
+      "block_number": 479790231,
+      "tx_hash": "5LepmKX2aGVKksHnS9ciGd8qXqTy4dq5sTsknsJnpmj17RoJv3fA3tBYcxgZAaKREq8KecYAVikkQCkMEFbAKHU6",
+      "direction": "out",
+      "token_address": "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh",
+      "amount_raw": "973849",
+      "amount": "0.00973849",
+      "block_timestamp": "2026-12-10T11:55:03Z",
+      "from_address": "5KXDF6QnqhBj72hDtJNkkpFaQVUfbFXNybMsp3DiK6tD",
+      "to_address": "4EjLEerv4zEuKbZ4DXoCN7bnxWhqLNvUVoz89DX5FfP5",
+      "name": "NVIDIA xStock",
+      "symbol": "NVDAx",
+      "decimals": 8
+    },
+    {
+      "block_number": 479474553,
+      "tx_hash": "4uyweUkJ9N5xoLCYAZ5R1JP6sZuMHo3hXNvEykoAstNrdpq6vaFLYDG1rHb1T2jCCPn1Nr2LALRdofjQi5oqK2uG",
+      "direction": "out",
+      "token_address": "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh",
+      "amount_raw": "1132789",
+      "amount": "0.01132789",
+      "block_timestamp": "2026-12-09T17:06:30Z",
+      "from_address": "5KXDF6QnqhBj72hDtJNkkpFaQVUfbFXNybMsp3DiK6tD",
+      "to_address": "4EjLEerv4zEuKbZ4DXoCN7bnxWhqLNvUVoz89DX5FfP5",
+      "name": "NVIDIA xStock",
+      "symbol": "NVDAx",
+      "decimals": 8
+    },
+    {
+      "block_number": 479461445,
+      "tx_hash": "47m1bW1WLt4SYEovY1ggBQzmERN9VoErQjULrUmy6DbyxN6UrDsmY9qUfN8YqyBmqgLjLMhcawcuDAHNKBhPLz6H",
+      "direction": "out",
+      "token_address": "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh",
+      "amount_raw": "45660044",
+      "amount": "0.45660044",
+      "block_timestamp": "2026-12-09T16:19:42Z",
+      "from_address": "5KXDF6QnqhBj72hDtJNkkpFaQVUfbFXNybMsp3DiK6tD",
+      "to_address": "4EjLEerv4zEuKbZ4DXoCN7bnxWhqLNvUVoz89DX5FfP5",
+      "name": "NVIDIA xStock",
+      "symbol": "NVDAx",
+      "decimals": 8
+    },
+    {
+      "block_number": 479408680,
+      "tx_hash": "2FZvNqoZyTtgmadvRFZX7jtm6rvq6gy3m2qDg9ebPrsefWRdwHPjC2AR3YSTv3L7aNh6hQ22bDX1pHKKDooNeBZ4",
+      "direction": "out",
+      "token_address": "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh",
+      "amount_raw": "22337682",
+      "amount": "0.22337682",
+      "block_timestamp": "2026-12-09T13:11:46Z",
+      "from_address": "5KXDF6QnqhBj72hDtJNkkpFaQVUfbFXNybMsp3DiK6tD",
+      "to_address": "4EjLEerv4zEuKbZ4DXoCN7bnxWhqLNvUVoz89DX5FfP5",
+      "name": "NVIDIA xStock",
+      "symbol": "NVDAx",
+      "decimals": 8
+    },
+    {
+      "block_number": 479267514,
+      "tx_hash": "2ZQ9eVMKKBnX7LjtzaPmw3wbRyQBSZt2fRhH482Afg5EEDpcvSd3N5zQ9bVPqzfkwGqUMsCmcMnUPLXSJjVKvvWN",
+      "direction": "out",
+      "token_address": "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh",
+      "amount_raw": "301247013",
+      "amount": "3.01247013",
+      "block_timestamp": "2026-12-09T04:49:50Z",
+      "from_address": "5KXDF6QnqhBj72hDtJNkkpFaQVUfbFXNybMsp3DiK6tD",
+      "to_address": "4EjLEerv4zEuKbZ4DXoCN7bnxWhqLNvUVoz89DX5FfP5",
+      "name": "NVIDIA xStock",
+      "symbol": "NVDAx",
+      "decimals": 8
+    }
+  ],
+  "threeValuedTransfers": [
+    {
+      "timestamp": "2026-12-10T11:55:03Z",
+      "symbol": "NVDAx",
+      "amount": "0.00973849",
+      "tx_hash": "5LepmKX2aGVKksHnS9ciGd8qXqTy4dq5sTsknsJnpmj17RoJv3fA3tBYcxgZAaKREq8KecYAVikkQCkMEFbAKHU6",
+      "from": "5KXDF6QnqhBj72hDtJNkkpFaQVUfbFXNybMsp3DiK6tD",
+      "rangeNearestUsd": 133.53650109830855,
+      "historyDateUsd": 137.1292309153116,
+      "valueUsdAtRangePrice": 1.300443880580867
+    },
+    {
+      "timestamp": "2026-12-09T17:06:30Z",
+      "symbol": "NVDAx",
+      "amount": "0.01132789",
+      "tx_hash": "4uyweUkJ9N5xoLCYAZ5R1JP6sZuMHo3hXNvEykoAstNrdpq6vaFLYDG1rHb1T2jCCPn1Nr2LALRdofjQi5oqK2uG",
+      "from": "5KXDF6QnqhBj72hDtJNkkpFaQVUfbFXNybMsp3DiK6tD",
+      "rangeNearestUsd": 132.2170706960249,
+      "historyDateUsd": 129.9412849370873,
+      "valueUsdAtRangePrice": 1.4977404329667936
+    },
+    {
+      "timestamp": "2026-12-09T16:19:42Z",
+      "symbol": "NVDAx",
+      "amount": "0.45660044",
+      "tx_hash": "47m1bW1WLt4SYEovY1ggBQzmERN9VoErQjULrUmy6DbyxN6UrDsmY9qUfN8YqyBmqgLjLMhcawcuDAHNKBhPLz6H",
+      "from": "5KXDF6QnqhBj72hDtJNkkpFaQVUfbFXNybMsp3DiK6tD",
+      "rangeNearestUsd": 133.09392801115501,
+      "historyDateUsd": 129.9412849370873,
+      "valueUsdAtRangePrice": 60.7707460912217
+    }
+  ],
+  "registryIdentities": [
+    {
+      "expectedSymbol": "NVDAx",
+      "mint": "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh",
+      "http": 200,
+      "coinGeckoId": "nvidia-xstock",
+      "symbol": "nvdax"
+    },
+    {
+      "expectedSymbol": "SPYx",
+      "mint": "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W",
+      "http": 200,
+      "coinGeckoId": "sp500-xstock",
+      "symbol": "spyx"
+    },
+    {
+      "expectedSymbol": "TSLAx",
+      "mint": "XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB",
+      "http": 200,
+      "coinGeckoId": "tesla-xstock",
+      "symbol": "tslax"
+    },
+    {
+      "expectedSymbol": "QQQx",
+      "mint": "Xs8S1uUs1zvS2p7iwtsG3b6fkhpvmwz4GYU3gWAmWHZ",
+      "http": 200,
+      "coinGeckoId": "nasdaq-xstock",
+      "symbol": "qqqx"
+    },
+    {
+      "expectedSymbol": "HOODx",
+      "mint": "XsvNBAYkrDRNhA7wPHQfX3ZUXZyZLdnCQDfHZ56bzpg",
+      "http": 200,
+      "coinGeckoId": "robinhood-xstock",
+      "symbol": "hoodx"
+    },
+    {
+      "expectedSymbol": "METAx",
+      "mint": "Xsa62P5mvPszXL1krVUnU5ar38bBSVcWAB6fmPCo5Zu",
+      "http": 200,
+      "coinGeckoId": "meta-xstock",
+      "symbol": "metax"
+    },
+    {
+      "expectedSymbol": "MSFTx",
+      "mint": "XspzcW1PRtgf6Wj92HCiZdjzKCyFekVD8P5Ueh3dRMX",
+      "http": 200,
+      "coinGeckoId": "microsoft-xstock",
+      "symbol": "msftx"
+    },
+    {
+      "expectedSymbol": "GOOGLx",
+      "mint": "XsCPL9dNWBMvFtTmwcCA5v3xWPSMEBCszbQdiLLq6aN",
+      "http": 200,
+      "coinGeckoId": "alphabet-xstock",
+      "symbol": "googlx"
+    },
+    {
+      "expectedSymbol": "CSCOx",
+      "mint": "Xsr3pdLQyXvDJBFgpR5nexCEZwXvigb8wbPYp4YoNFf",
+      "http": 200,
+      "coinGeckoId": "cisco-xstock",
+      "symbol": "cscox"
+    },
+    {
+      "expectedSymbol": "CVXx",
+      "mint": "XsNNMt7WTNA2sV3jrb1NNfNgapxRF5i4i6GcnTRRHts",
+      "http": 200,
+      "coinGeckoId": "chevron-xstock",
+      "symbol": "cvxx"
+    }
+  ],
+  "demoPnl": {
+    "total_realized_pnl_usd": "103857.20196564164",
+    "total_unrealized_pnl_usd": "-28042.291787919134",
+    "total_tokens": 333,
+    "topTokenStats": [
+      {
+        "network": "solana",
+        "address": "WXMRyRZhsa19ety5erZhHg4N3xj3EVN92u94422teJp",
+        "name": "Wrapped Monero",
+        "symbol": "wXMR",
+        "decimals": 12,
+        "realized_pnl_usd": "8126.118582529668",
+        "unrealized_pnl_usd": null,
+        "average_buy_price_usd": "0.0",
+        "average_sell_price_usd": "557.519119648222847170748022021378664585",
+        "total_buy_count": 0,
+        "total_sell_count": 306,
+        "total_buy_token_amount": "0.0",
+        "total_sell_token_amount": "14.575497585907",
+        "total_buy_usd": "0.0",
+        "total_sell_usd": "8126.118582529668"
+      },
+      {
+        "network": "solana",
+        "address": "PEPEqnuuCDbBC89p1u9vpnP1KQ2oj1xTcQBsjt9X55m",
+        "name": "Pepe",
+        "symbol": "PEPE",
+        "decimals": 4,
+        "realized_pnl_usd": "7912.704428374783",
+        "unrealized_pnl_usd": null,
+        "average_buy_price_usd": "0.0",
+        "average_sell_price_usd": "0.000004308323460093973867977169821154736859695421178916",
+        "total_buy_count": 0,
+        "total_sell_count": 123,
+        "total_buy_token_amount": "0.0",
+        "total_sell_token_amount": "1836608718.3719",
+        "total_buy_usd": "0.0",
+        "total_sell_usd": "7912.704428374783"
+      },
+      {
+        "network": "solana",
+        "address": "BPxxfRCXkUVhig4HS1Lh7kZqV6SPJhzfEk4x6fVBjPCy",
+        "name": "Backpack",
+        "symbol": "BP",
+        "decimals": 9,
+        "realized_pnl_usd": "6474.8747246271564994",
+        "unrealized_pnl_usd": null,
+        "average_buy_price_usd": "1.080226704833754819762679868799915285",
+        "average_sell_price_usd": "1.288161752176851053211122749489046691",
+        "total_buy_count": 1,
+        "total_sell_count": 91,
+        "total_buy_token_amount": "1.23405713",
+        "total_sell_token_amount": "5027.480264144",
+        "total_buy_usd": "1.3330614671165006",
+        "total_sell_usd": "6476.207786094273"
+      },
+      {
+        "network": "solana",
+        "address": "CARDSccUMFKoPRZxt5vt3ksUbxEFEcnZ3H2pd3dKxYjp",
+        "name": "Collector Crypt",
+        "symbol": "CARDS",
+        "decimals": 6,
+        "realized_pnl_usd": "6187.597292554737",
+        "unrealized_pnl_usd": null,
+        "average_buy_price_usd": "0.0",
+        "average_sell_price_usd": "0.197985432242631382774549012247138317",
+        "total_buy_count": 0,
+        "total_sell_count": 206,
+        "total_buy_token_amount": "0.0",
+        "total_sell_token_amount": "31252.790785999998",
+        "total_buy_usd": "0.0",
+        "total_sell_usd": "6187.597292554737"
+      },
+      {
+        "network": "solana",
+        "address": "A7bdiYdS5GjqGFtxf17ppRHtDKPkkRqbKtR27dxvQXaS",
+        "name": "Zcash",
+        "symbol": "ZEC",
+        "decimals": 8,
+        "realized_pnl_usd": "4708.664345570781347",
+        "unrealized_pnl_usd": null,
+        "average_buy_price_usd": "1490.067905586050174088643806651",
+        "average_sell_price_usd": "1324.994863250198682431490276440623630204",
+        "total_buy_count": 3,
+        "total_sell_count": 36,
+        "total_buy_token_amount": "0.017164839999999997",
+        "total_sell_token_amount": "3.5730260199999995",
+        "total_buy_usd": "25.576777188519653",
+        "total_sell_usd": "4734.241122759301"
+      }
+    ]
+  },
+  "pnlLimitations": [
+    "PnL is all-time, wallet-wide (Solana only in this request); no per-period breakdown is returned.",
+    "Per-token realized PnL treats tokens received without buys (e.g. rewards sold later) at ~$0 average buy cost, so reward-sale proceeds appear as realized PnL of the reward asset.",
+    "Payout transactions contain only transfers; the generating memecoin is not named, so PnL cannot be defensibly attributed to a specific generating coin from these endpoints alone."
+  ]
+}

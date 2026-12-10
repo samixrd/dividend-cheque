@@ -1,0 +1,30 @@
+{
+  "name": "dividend-cheque",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Dividend Cheque — your memecoin says it pays you in Nvidia. Paste a wallet and see that cheque, minus what it cost you.",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "validate": "node scripts/validate-feasibility.mjs"
+  },
+  "dependencies": {
+    "html-to-image": "^1.11.13",
+    "next": "^15.3.4",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "typescript": "^5.8.3",
+    "vitest": "^3.2.0"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true
+  }
+}
