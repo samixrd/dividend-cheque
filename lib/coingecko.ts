@@ -19,6 +19,35 @@ export class CoinGeckoError extends Error {
   constructor(status: number, message: string) { super(message); this.status = status; }
 }
 
+export type ApiErrorCode = "auth" | "rate_limited" | "timeout" | "upstream" | "invalid_wallet" | "server_error";
+
+export interface ClassifiedError {
+  code: ApiErrorCode;
+  status: number;
+  retryable: boolean;
+  userMessage: string;
+}
+
+/** Map any upstream failure to an actionable, sanitized error (never echoes secrets). */
+export function classifyApiError(e: unknown): ClassifiedError {
+  const status = e instanceof CoinGeckoError ? e.status : 0;
+  const name = (e as { name?: string })?.name ?? "";
+  const msg = e instanceof Error ? e.message : String(e);
+  if (name === "TimeoutError" || name === "AbortError" || /timeout|aborted/i.test(msg) && status === 0) {
+    return { code: "timeout", status: 504, retryable: true, userMessage: "The wallet data service timed out. Please retry in a moment — your wallet address was accepted, but the upstream request did not finish." };
+  }
+  if (status === 401 || status === 403) {
+    return { code: "auth", status, retryable: false, userMessage: "CoinGecko authentication failed on the server (the configured API key was rejected). Wallet analysis is unavailable until the server credential is fixed; no data has been fabricated in its place." };
+  }
+  if (status === 429) {
+    return { code: "rate_limited", status, retryable: true, userMessage: "Rate limited by the CoinGecko API. Please wait a few seconds and retry — analysis will resume automatically." };
+  }
+  if (status >= 500 || status === 0) {
+    return { code: "upstream", status: status || 502, retryable: true, userMessage: "The upstream data service returned an error. Please retry shortly; nothing has been estimated in place of a failed request." };
+  }
+  return { code: "server_error", status, retryable: false, userMessage: "Wallet analysis failed unexpectedly. Please retry; if it persists, the service may be temporarily unavailable." };
+}
+
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function cgFetch(path: string, opts: { pro?: boolean; retries?: number } = {}): Promise<any> {
@@ -29,7 +58,7 @@ async function cgFetch(path: string, opts: { pro?: boolean; retries?: number } =
   let lastErr: unknown;
   for (let attempt = 0; attempt <= (opts.retries ?? 2); attempt++) {
     try {
-      const res = await fetch(`${base}${path}`, { headers, cache: "no-store" });
+      const res = await fetch(`${base}${path}`, { headers, cache: "no-store", signal: AbortSignal.timeout(20_000) });
       if (res.status === 429 || res.status === 502 || res.status === 503) {
         if (attempt < (opts.retries ?? 2)) { await sleep(600 * (attempt + 1) + Math.random() * 300); continue; }
       }
@@ -206,25 +235,28 @@ export async function fetchHistoryPriceUsd(coinId: string, dateUTC: string): Pro
   } catch { historyCache.set(key, null); return null; }
 }
 
-const rangeCache = new Map<string, number | null>();
+export interface PriceObservation { usd: number | null; observedAt: string | null }
+
+const rangeCache = new Map<string, PriceObservation>();
 /** Nearest intraday price point to a timestamp via market_chart/range on the mint. */
-export async function fetchRangePriceUsd(mint: string, tsISO: string): Promise<number | null> {
+export async function fetchRangePriceUsd(mint: string, tsISO: string): Promise<PriceObservation> {
   const ts = Math.floor(new Date(tsISO).getTime() / 1000);
-  if (!Number.isFinite(ts)) return null;
+  if (!Number.isFinite(ts)) return { usd: null, observedAt: null };
   const bucket = `${mint}|${Math.floor(ts / 3600)}`;
   if (rangeCache.has(bucket)) return rangeCache.get(bucket)!;
   try {
     const from = ts - 12 * 3600, to = ts + 12 * 3600;
     const body = await cgFetch(`/coins/solana/contract/${mint}/market_chart/range?vs_currency=usd&from=${from}&to=${to}&precision=full`, { retries: 1 });
     const prices: any[] = body?.prices ?? [];
-    let best: number | null = null; let bestDiff = Infinity;
+    let best: number | null = null; let bestDiff = Infinity; let bestAt: string | null = null;
     for (const p of prices) {
       const tMs = Number(p[0]), v = Number(p[1]);
       if (!Number.isFinite(tMs) || !Number.isFinite(v)) continue;
       const diff = Math.abs(tMs / 1000 - ts);
-      if (diff < bestDiff) { bestDiff = diff; best = v; }
+      if (diff < bestDiff) { bestDiff = diff; best = v; bestAt = new Date(tMs).toISOString(); }
     }
-    rangeCache.set(bucket, best);
-    return best;
-  } catch { rangeCache.set(bucket, null); return null; }
+    const obs = { usd: best, observedAt: bestAt };
+    rangeCache.set(bucket, obs);
+    return obs;
+  } catch { const obs = { usd: null, observedAt: null }; rangeCache.set(bucket, obs); return obs; }
 }

@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isValidSolanaAddress } from "@/lib/validate";
 import { buildCheque } from "@/lib/cheque";
+import { classifyApiError } from "@/lib/coingecko";
+import { checkRateLimit } from "@/lib/rateLimit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -13,6 +15,16 @@ export function POST(req: NextRequest) {
 }
 
 async function handle(req: NextRequest) {
+  // Best-effort per-client rate limit (protects upstream quota; per-instance).
+  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "unknown";
+  const rl = checkRateLimit(ip);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Too many analysis requests from this connection. Please wait a few seconds and retry.", code: "rate_limited", retryable: true },
+      { status: 429, headers: { "retry-after": String(rl.retryAfterSec) } }
+    );
+  }
+
   const url = new URL(req.url);
   let wallet = url.searchParams.get("w") || url.searchParams.get("wallet") || "";
   let daysRaw = url.searchParams.get("days") || "90";
@@ -26,7 +38,7 @@ async function handle(req: NextRequest) {
   wallet = wallet.trim();
   if (!isValidSolanaAddress(wallet)) {
     return NextResponse.json(
-      { error: "Invalid Solana wallet address. Enter a base58 public key (32–44 characters). No seed phrase or private key is ever needed." },
+      { error: "Invalid Solana wallet address. Enter a base58 public key (32–44 characters). No seed phrase or private key is ever needed.", code: "invalid_wallet", retryable: false },
       { status: 400 }
     );
   }
@@ -38,7 +50,12 @@ async function handle(req: NextRequest) {
     const result = await buildCheque(wallet, days);
     return NextResponse.json(result, { headers: { "cache-control": "private, no-store" } });
   } catch (e) {
-    const msg = e instanceof Error ? e.message : "Failed to build cheque";
-    return NextResponse.json({ error: msg }, { status: 502 });
+    const c = classifyApiError(e);
+    // Sanitized logging: classification + status only, never keys or full wallets.
+    console.error(`[cheque] analysis failed code=${c.code} status=${c.status}`);
+    return NextResponse.json(
+      { error: c.userMessage, code: c.code, retryable: c.retryable },
+      { status: c.status }
+    );
   }
 }

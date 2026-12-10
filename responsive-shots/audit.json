@@ -1,0 +1,130 @@
+[
+  {
+    "width": 320,
+    "label": "landing",
+    "vw": 320,
+    "scrollW": 320,
+    "offenders": [],
+    "overflow": false
+  },
+  {
+    "width": 320,
+    "label": "landing-full",
+    "vw": 320,
+    "scrollW": 320,
+    "offenders": [],
+    "overflow": false
+  },
+  {
+    "width": 320,
+    "label": "dashboard-demo",
+    "vw": 320,
+    "scrollW": 320,
+    "offenders": [],
+    "overflow": false
+  },
+  {
+    "width": 320,
+    "label": "dashboard-empty",
+    "vw": 320,
+    "scrollW": 320,
+    "offenders": [],
+    "overflow": false
+  },
+  {
+    "width": 390,
+    "label": "landing",
+    "vw": 390,
+    "scrollW": 390,
+    "offenders": [],
+    "overflow": false
+  },
+  {
+    "width": 390,
+    "label": "landing-full",
+    "vw": 390,
+    "scrollW": 390,
+    "offenders": [],
+    "overflow": false
+  },
+  {
+    "width": 390,
+    "label": "dashboard-demo",
+    "vw": 390,
+    "scrollW": 390,
+    "offenders": [],
+    "overflow": false
+  },
+  {
+    "width": 390,
+    "label": "dashboard-empty",
+    "vw": 390,
+    "scrollW": 390,
+    "offenders": [],
+    "overflow": false
+  },
+  {
+    "width": 768,
+    "label": "landing",
+    "vw": 768,
+    "scrollW": 768,
+    "offenders": [],
+    "overflow": false
+  },
+  {
+    "width": 768,
+    "label": "landing-full",
+    "vw": 768,
+    "scrollW": 768,
+    "offenders": [],
+    "overflow": false
+  },
+  {
+    "width": 768,
+    "label": "dashboard-demo",
+    "vw": 768,
+    "scrollW": 768,
+    "offenders": [],
+    "overflow": false
+  },
+  {
+    "width": 768,
+    "label": "dashboard-empty",
+    "vw": 768,
+    "scrollW": 768,
+    "offenders": [],
+    "overflow": false
+  },
+  {
+    "width": 1440,
+    "label": "landing",
+    "vw": 1440,
+    "scrollW": 1440,
+    "offenders": [],
+    "overflow": false
+  },
+  {
+    "width": 1440,
+    "label": "landing-full",
+    "vw": 1440,
+    "scrollW": 1440,
+    "offenders": [],
+    "overflow": false
+  },
+  {
+    "width": 1440,
+    "label": "dashboard-demo",
+    "vw": 1440,
+    "scrollW": 1440,
+    "offenders": [],
+    "overflow": false
+  },
+  {
+    "width": 1440,
+    "label": "dashboard-empty",
+    "vw": 1440,
+    "scrollW": 1440,
+    "offenders": [],
+    "overflow": false
+  }
+]
