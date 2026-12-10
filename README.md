@@ -152,7 +152,7 @@ From any analyzed wallet, **Generate Reward Statement** produces a portable acco
 the records already loaded (no extra payout-history requests; Reward Stream appendix snapshots are
 fetched on demand for verified generating tokens, ≤5):
 
-- **PDF** — print-ready statement via the browser print dialog (crew-paper editorial layout, repeated
+- **PDF** — print-ready statement via the browser print dialog (cream-paper editorial layout, repeated
   table headers, page headers/footers via print CSS). This is the user-facing deliverable.
 - **CSV** — machine-readable itemized records (27 columns incl. classification reason, price source /
   observation time, lineage fields, evidence links).

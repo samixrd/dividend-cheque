@@ -210,7 +210,7 @@ export function RewardStatementButton({ result }: { result: ChequeResult }) {
         <Button variant="outline"><FileText className="size-4" /> Generate Reward Statement</Button>
       </DialogTrigger>
       <DialogContent className="max-h-[92vh] max-w-4xl overflow-y-auto p-0">
-        <DialogHeader className="px-6 pt-6">
+        <DialogHeader className="px-6 pt-6 print:hidden">
           <DialogTitle className="font-serif text-2xl">Reward Activity Statement</DialogTitle>
           <DialogDescription>
             Generated from the records already loaded for {shortenAddress(result.wallet)}. PDF uses your browser&apos;s print dialog (Save as PDF).
@@ -220,8 +220,19 @@ export function RewardStatementButton({ result }: { result: ChequeResult }) {
           {loading && <div className="space-y-2 py-2"><Skeleton className="h-6 w-2/3" /><Skeleton className="h-40 w-full" /><p className="text-xs text-muted-foreground">Fetching Reward Stream snapshots for verified generating tokens…</p></div>}
           {model && !loading && (
             <>
-              <div className="mb-3 flex flex-wrap gap-2">
-                <Button size="sm" onClick={() => window.print()}><Printer className="size-4" /> Print / Save as PDF</Button>
+              <div className="mb-3 flex flex-wrap gap-2 print:hidden">
+                <Button size="sm" onClick={() => {
+                  // Move the statement out of the (transformed, fixed) dialog subtree
+                  // so print layout flows naturally, then restore it afterwards.
+                  const doc = document.getElementById("statement-doc");
+                  const parent = doc?.parentElement;
+                  if (doc && parent) {
+                    document.body.appendChild(doc);
+                    try { window.print(); } finally { parent.appendChild(doc); }
+                  } else {
+                    window.print();
+                  }
+                }}><Printer className="size-4" /> Print / Save as PDF</Button>
                 <Button size="sm" variant="outline" onClick={() => download(`dividend-cheque-statement-${stamp}.csv`, statementToCsv(model), "text/csv")}>
                   <FileDown className="size-4" /> CSV records
                 </Button>

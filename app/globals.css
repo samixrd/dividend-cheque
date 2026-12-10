@@ -138,19 +138,31 @@
 }
 
 @media print {
-  body * {
-    visibility: hidden;
-  }
-  #statement-doc, #statement-doc * {
-    visibility: visible;
+  /* The statement node is moved to <body> by the Print button handler, so it
+     is outside the transformed/fixed dialog subtree entirely. Hide every
+     other top-level node so only the statement paginates. */
+  body > *:not(#statement-doc) {
+    display: none !important;
   }
   #statement-doc {
-    position: absolute;
-    inset: 0;
-    width: 100%;
+    position: static !important;
+    width: 100% !important;
     box-shadow: none !important;
+    margin: 0 !important;
+  }
+  #statement-doc tr {
+    break-inside: avoid;
+  }
+  #statement-doc thead {
+    display: table-header-group;
   }
   @page {
     margin: 14mm;
+    @bottom-center {
+      content: "Dividend Cheque — Reward Activity Statement · Page " counter(page) " of " counter(pages);
+      font-family: Georgia, serif;
+      font-size: 9pt;
+      color: #73736d;
+    }
   }
 }
