@@ -32,6 +32,7 @@ import { RewardCheque } from "@/components/reward-cheque";
 import type { ChequeResult, ValuedTransfer } from "@/lib/types";
 import { DEMO_WALLET, DISTRIBUTOR_EVIDENCE } from "@/lib/registry";
 import { classificationReason } from "@/lib/classify";
+import type { RewardStream } from "@/lib/rewardStream";
 import { isValidSolanaAddress, shortenAddress } from "@/lib/validate";
 import { formatAmount, formatUsd } from "@/lib/money";
 import { cn } from "@/lib/utils";
@@ -124,6 +125,9 @@ export default function DashboardPage() {
   const [errorRetryable, setErrorRetryable] = useState(false);
   const [lastAttempt, setLastAttempt] = useState<{ wallet: string; days: number } | null>(null);
   const [selectedTx, setSelectedTx] = useState<ValuedTransfer | null>(null);
+  const [stream, setStream] = useState<RewardStream | null>(null);
+  const [streamLoading, setStreamLoading] = useState(false);
+  const [streamError, setStreamError] = useState<string | null>(null);
   const [result, setResult] = useState<ChequeResult | null>(null);
   const [classFilter, setClassFilter] = useState<ClassFilter>("all");
   const [tokenFilter, setTokenFilter] = useState("");
@@ -170,6 +174,8 @@ export default function DashboardPage() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => { setStream(null); setStreamError(null); setStreamLoading(false); }, [selectedTx?.txHash]);
 
   async function connectWallet(kind: "phantom" | "solflare") {
     setConnectError(null);
@@ -693,6 +699,96 @@ export default function DashboardPage() {
                       </p>
                     )}
                   </div>
+                  {selectedTx.lineage?.status === "verified" && selectedTx.lineage.generatingMint && (
+                    <div className="border-t border-border pt-4">
+                      <h3 className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Reward Stream</h3>
+                      {!stream && !streamError && (
+                        <div className="mt-2">
+                          <p className="text-sm text-muted-foreground">Protocol-wide distribution snapshot for {selectedTx.lineage.generatingSymbol} — not your balance or entitlement.</p>
+                          <Button variant="outline" size="sm" className="mt-2.5" disabled={streamLoading}
+                            onClick={async () => {
+                              setStreamLoading(true); setStreamError(null);
+                              try {
+                                const resp = await fetch(`/api/reward-stream?mint=${encodeURIComponent(selectedTx.lineage!.generatingMint!)}`);
+                                const body = await resp.json();
+                                if (!resp.ok) throw new Error(body?.error || `Request failed (${resp.status})`);
+                                setStream(body as RewardStream);
+                              } catch (e) {
+                                setStreamError(e instanceof Error ? e.message : "Reward Stream lookup failed.");
+                              } finally { setStreamLoading(false); }
+                            }}>
+                            {streamLoading ? "Loading snapshot…" : "View distribution stream"}
+                          </Button>
+                        </div>
+                      )}
+                      {streamLoading && <Skeleton className="mt-3 h-28 w-full" />}
+                      {streamError && (
+                        <Alert variant="destructive" className="mt-2">
+                          <AlertTitle>Stream unavailable</AlertTitle>
+                          <AlertDescription>{streamError}</AlertDescription>
+                        </Alert>
+                      )}
+                      {stream && (() => {
+                        const section = selectedTx.mint === stream.mint ? (stream.base ?? stream.quote) : stream.quote;
+                        if (!section) return <p className="mt-2 text-sm text-muted-foreground">No distribution section available for this asset.</p>;
+                        const fmtAmt = (a: { tokens: number | null } | null) => a === null ? "Unavailable" : a.tokens === null ? "Unavailable" : `${a.tokens.toLocaleString("en-US", { maximumFractionDigits: 8 })} ${section.assetSymbol}`;
+                        const rows: Array<[string, string]> = [
+                          ["Total distributed (protocol-wide)", section.distributedTokens !== null ? `${section.distributedTokens.toLocaleString("en-US", { maximumFractionDigits: 8 })} ${section.assetSymbol}` : "Unavailable"],
+                          ["Payout transactions", section.payoutCount !== null ? section.payoutCount.toLocaleString("en-US") : "Unavailable"],
+                          ["Wallets paid", section.walletsPaid !== null ? section.walletsPaid.toLocaleString("en-US") : "Unavailable"],
+                          ["Latest payout", section.lastPayoutAt ? fmtDate(section.lastPayoutAt) : "Unavailable"],
+                          ["Undistributed (in pot, not yet allocated)", fmtAmt(section.pending?.undistributed ?? null)],
+                          ["Queued (allocated, funding not landed)", fmtAmt(section.pending?.queued ?? null)],
+                          ["In-flight (in distribution wallet)", fmtAmt(section.pending?.inFlight ?? null)],
+                          ["Stranded (undeliverable, awaiting admin)", fmtAmt(section.pending?.stranded ?? null)],
+                        ];
+                        if (section.owedTokens !== null) {
+                          rows.push(["Total owed to holders*", `${section.owedTokens.toLocaleString("en-US", { maximumFractionDigits: 8 })} ${section.assetSymbol}`]);
+                        }
+                        return (
+                          <div className="mt-2 space-y-3">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <Badge variant="outline">Protocol-wide snapshot</Badge>
+                              <span className="text-xs text-muted-foreground">
+                                {stream.generatedAt ? `Source snapshot ${fmtDate(stream.generatedAt)}` : "Snapshot"} · fetched {fmtDate(stream.fetchedAt)}{stream.cached ? " · cached ≤60s" : ""}
+                              </span>
+                            </div>
+                            <dl className="space-y-2">
+                              {rows.map(([k, v]) => (
+                                <div key={k} className="flex items-baseline justify-between gap-3 border-b border-border/70 pb-1.5">
+                                  <dt className="text-xs text-muted-foreground">{k}</dt>
+                                  <dd className="text-right font-mono text-[13px] font-medium">{v}</dd>
+                                </div>
+                              ))}
+                            </dl>
+                            {section.owedTokens !== null && <p className="text-[11px] text-muted-foreground">*Undistributed + queued + in-flight, as defined in StonkFun&apos;s official API documentation. Stranded amounts are excluded — they are not guaranteed payments.</p>}
+                            {stream.recent.length > 0 && (
+                              <div>
+                                <p className="text-xs font-medium text-muted-foreground">Latest distributions (protocol-wide)</p>
+                                <ul className="mt-1.5 space-y-1.5">
+                                  {stream.recent.slice(0, 5).map((r) => (
+                                    <li key={r.signature} className="flex items-baseline justify-between gap-2 text-xs">
+                                      <span className="font-mono text-muted-foreground">{r.createdAt ? fmtDate(r.createdAt) : "—"}</span>
+                                      <span className="font-mono">{r.amountTokens !== null ? `${r.amountTokens.toLocaleString("en-US", { maximumFractionDigits: 8 })}` : "—"} {section.assetSymbol}</span>
+                                      <a href={`https://solscan.io/tx/${r.signature}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline">tx <ExternalLink className="size-3" /></a>
+                                    </li>
+                                  ))}
+                                </ul>
+                              </div>
+                            )}
+                            <p className="text-[11px] leading-relaxed text-muted-foreground">
+                              Snapshot only — not monitoring. Amounts are protocol-wide distribution figures from the official StonkFun API; they are not your balance or entitlement. USD valuations elsewhere are Data by CoinGecko API.
+                            </p>
+                            <div className="flex flex-wrap gap-2">
+                              <Button asChild variant="ghost" size="sm"><a href={stream.evidence.rewards} target="_blank" rel="noreferrer">Official totals <ExternalLink className="size-3.5" /></a></Button>
+                              <Button asChild variant="ghost" size="sm"><a href={stream.evidence.pending} target="_blank" rel="noreferrer">Official pending <ExternalLink className="size-3.5" /></a></Button>
+                              <Button asChild variant="ghost" size="sm"><a href={stream.evidence.payouts} target="_blank" rel="noreferrer">Official payouts <ExternalLink className="size-3.5" /></a></Button>
+                            </div>
+                          </div>
+                        );
+                      })()}
+                    </div>
+                  )}
                   <Button asChild className="w-full">
                     <a href={`https://solscan.io/tx/${selectedTx.txHash}`} target="_blank" rel="noreferrer">
                       View on Solscan <ExternalLink className="size-4" />
