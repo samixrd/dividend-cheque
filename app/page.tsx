@@ -1,405 +1,281 @@
-"use client";
+import { redirect } from "next/navigation";
+import Link from "next/link";
+import {
+  ArrowRight, Wallet, ScanSearch, ReceiptText, History, BadgeCheck, ShieldCheck,
+  GitBranch, Scale, CircleDollarSign, Share2, Landmark, Fingerprint, Timer,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
+import { SiteHeader } from "@/components/site-header";
+import { Wordmark } from "@/components/brand";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { toPng } from "html-to-image";
-import type { ChequeResult, ValuedTransfer } from "@/lib/types";
-import { DEMO_WALLET } from "@/lib/registry";
-import { isValidSolanaAddress, shortenAddress } from "@/lib/validate";
-import { formatAmount, formatUsd } from "@/lib/money";
-
-const LOADING_STEPS = [
-  "Reading this wallet's Solana history…",
-  "Separating confirmed distributor payouts from ordinary transfers…",
-  "Pricing every receipt at the moment it arrived (CoinGecko)…",
-  "Printing your cheque…",
-];
-
-function useTypewriter(text: string, active: boolean, speed = 34) {
-  const [out, setOut] = useState("");
-  useEffect(() => {
-    if (!active || !text) { setOut(text && !active ? text : ""); return; }
-    setOut("");
-    let i = 0;
-    const id = setInterval(() => {
-      i++;
-      setOut(text.slice(0, i));
-      if (i >= text.length) clearInterval(id);
-    }, speed);
-    return () => clearInterval(id);
-  }, [text, active, speed]);
-  return out;
+/**
+ * Landing page (`/`).
+ * Compatibility: legacy canonical share links (`/?w=<wallet>&days=<n>`) redirect
+ * to the dashboard so existing public receipt URLs keep working.
+ */
+export default async function Home({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const sp = await searchParams;
+  const w = typeof sp.w === "string" ? sp.w : typeof sp.wallet === "string" ? sp.wallet : null;
+  if (w) {
+    const days = typeof sp.days === "string" ? sp.days : "90";
+    redirect(`/dashboard?w=${encodeURIComponent(w)}&days=${encodeURIComponent(days)}`);
+  }
+  return <Landing />;
 }
 
-function fmtDate(iso: string) {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" });
-}
-
-function explorerTx(hash: string) {
-  return `https://solscan.io/tx/${hash}`;
-}
-
-export default function Home() {
-  const [walletInput, setWalletInput] = useState("");
-  const [days, setDays] = useState(90);
-  const [connected, setConnected] = useState<string | null>(null);
-  const [connectError, setConnectError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [stepIdx, setStepIdx] = useState(0);
-  const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<ChequeResult | null>(null);
-  const [copied, setCopied] = useState(false);
-  const chequeRef = useRef<HTMLDivElement>(null);
-
-  const headline = useMemo(() => {
-    if (!result) return "";
-    if (result.totals.confirmedHistoricalUsd === null || result.totals.confirmedCount === 0)
-      return "No confirmed rewards found";
-    const top = result.totals.byAsset[0];
-    return `${formatUsd(result.totals.confirmedHistoricalUsd)}${top ? ` IN ${top.symbol.toUpperCase()}` : ""}`;
-  }, [result]);
-
-  const typed = useTypewriter(headline, !!result && !loading, result && result.totals.confirmedCount > 0 ? 42 : 20);
-  const typingDone = typed.length >= headline.length;
-
-  const analyze = useCallback(async (wallet: string, d: number) => {
-    const w = wallet.trim();
-    if (!isValidSolanaAddress(w)) {
-      setError("That doesn't look like a Solana wallet address. Paste a public address (base58, 32–44 characters). We never ask for a seed phrase or private key.");
-      setResult(null);
-      return;
-    }
-    setError(null); setResult(null); setLoading(true); setStepIdx(0);
-    const stepTimer = setInterval(() => setStepIdx((i) => Math.min(i + 1, LOADING_STEPS.length - 1)), 2600);
-    try {
-      const res = await fetch(`/api/cheque?w=${encodeURIComponent(w)}&days=${d}`);
-      const body = await res.json();
-      if (!res.ok) throw new Error(body?.error || `Request failed (${res.status})`);
-      setWalletInput(w);
-      setResult(body as ChequeResult);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Something went wrong while reading this wallet. Try again.");
-    } finally {
-      clearInterval(stepTimer);
-      setLoading(false);
-    }
-  }, []);
-
-  // Canonical share links: /?w=<wallet>&days=<n> auto-analyzes on load.
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const w = params.get("w") || params.get("wallet");
-    const d = Number(params.get("days") || "90");
-    if (w) {
-      setWalletInput(w);
-      if (Number.isFinite(d) && d >= 7 && d <= 365) setDays(d);
-      void analyze(w, Number.isFinite(d) ? Math.min(365, Math.max(7, d)) : 90);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  async function connectWallet(kind: "phantom" | "solflare" | "injected") {
-    setConnectError(null);
-    const w = window as any;
-    const provider = kind === "phantom" ? (w.phantom?.solana || w.solana) : kind === "solflare" ? w.solflare || w.solana : w.solana;
-    if (!provider?.connect || !provider?.publicKey && !provider?.isPhantom && !provider?.isSolflare) {
-      // Some injected wallets expose connect() without a publicKey until connected.
-      if (!provider?.connect) {
-        setConnectError(kind === "phantom" ? "No Phantom wallet found in this browser. Install Phantom — or just paste a public wallet address below; reading needs no wallet at all."
-          : kind === "solflare" ? "No Solflare wallet found in this browser. Install Solflare — or just paste a public wallet address below."
-          : "No Solana wallet found in this browser. Install Phantom or Solflare — or just paste a public wallet address below.");
-        return;
-      }
-    }
-    try {
-      const resp = await provider.connect();
-      const pk = resp?.publicKey?.toString?.() || provider.publicKey?.toString?.();
-      if (!pk) throw new Error("Wallet connected but returned no public key.");
-      setConnected(pk);
-      setWalletInput(pk);
-      void analyze(pk, days);
-    } catch (e) {
-      setConnectError(e instanceof Error ? e.message : "Wallet connection was declined. You can still paste a public address — Dividend Cheque is read-only.");
-    }
-  }
-
-  function shareUrl() {
-    const w = (result?.wallet || walletInput).trim();
-    return `${window.location.origin}/?w=${encodeURIComponent(w)}&days=${days}`;
-  }
-
-  async function copyShare() {
-    try { await navigator.clipboard.writeText(shareUrl()); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* clipboard unavailable */ }
-  }
-
-  async function shareNative() {
-    const text = result && result.totals.confirmedHistoricalUsd !== null
-      ? `Dividend Cheque: this wallet received ${formatUsd(result.totals.confirmedHistoricalUsd)} in confirmed holder rewards, valued when they arrived.`
-      : "Dividend Cheque — see what your memecoin really paid you.";
-    if (navigator.share) { try { await navigator.share({ title: "Dividend Cheque", text, url: shareUrl() }); return; } catch { /* dismissed */ } }
-    void copyShare();
-  }
-
-  async function exportPng() {
-    if (!chequeRef.current) return;
-    try {
-      const url = await toPng(chequeRef.current, { pixelRatio: 2, cacheBust: true });
-      const a = document.createElement("a");
-      a.download = `dividend-cheque-${shortenAddress(result?.wallet || walletInput)}.png`;
-      a.href = url; a.click();
-    } catch { /* export failed silently; link share still works */ }
-  }
-
-  const topAsset = result?.totals.byAsset[0];
-  const pnl = result?.pnl;
-  const pnlTotal = pnl ? pnl.totalRealizedUsd + pnl.totalUnrealizedUsd : null;
-
+function IllustrativeCheque() {
   return (
-    <div className="wrap">
-      <header className="masthead">
-        <div className="kicker">Long Tail · CoinGecko × Solana · Consumer Apps</div>
-        <h1>Dividend Cheque</h1>
-        <p className="deck">
-          Your memecoin says it pays you in Nvidia. Paste a wallet and see that cheque —
-          what actually arrived, what it was worth when it landed, and how the trading went.
-        </p>
-        <div className="double-rule" />
-      </header>
-
-      <section className="panel" aria-label="Connect or paste a wallet">
-        <h2>Whose cheque is this?</h2>
-        <p className="subtle" style={{ margin: 0 }}>
-          Read-only. We look up a public wallet's history — no seed phrase, no private key, nothing to sign.
-        </p>
-        <div className="actions-row" style={{ marginTop: 14 }}>
-          <button className="btn ghost small" onClick={() => void connectWallet("phantom")}>Connect Phantom</button>
-          <button className="btn ghost small" onClick={() => void connectWallet("solflare")}>Connect Solflare</button>
-          <button className="btn ghost small" onClick={() => { setWalletInput(DEMO_WALLET); void analyze(DEMO_WALLET, days); }}>
-            Try the demo wallet
-          </button>
-          {connected && <span className="chip">Connected · <span className="mono">{shortenAddress(connected)}</span></span>}
-        </div>
-        {connectError && <div className="error" role="alert">{connectError}</div>}
-        <form
-          className="input-row"
-          onSubmit={(e) => { e.preventDefault(); void analyze(walletInput, days); }}
-        >
-          <input
-            className="wallet"
-            value={walletInput}
-            onChange={(e) => setWalletInput(e.target.value)}
-            placeholder="Paste a Solana wallet address…"
-            aria-label="Solana wallet address"
-            autoComplete="off" spellCheck={false}
-          />
-          <select className="days" value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label="History window">
-            <option value={30}>Last 30 days</option>
-            <option value={90}>Last 90 days</option>
-            <option value={180}>Last 6 months</option>
-            <option value={365}>Last 12 months</option>
-          </select>
-          <button className="btn" type="submit" disabled={loading}>
-            {loading ? "Reading…" : "Print my cheque"}
-          </button>
-        </form>
-        <p className="hint">
-          Demo wallet is a real, public recipient of StonkFun NVDAx payouts from the verified
-          distributor wallet — its cheque below is computed live from chain + CoinGecko, nothing is staged.
-        </p>
-        {error && <div className="error" role="alert">{error}</div>}
-        {loading && (
-          <ul className="loading-steps">
-            {LOADING_STEPS.map((s, i) => (
-              <li key={s} className={i === stepIdx ? "pulsing" : undefined} style={{ opacity: i <= stepIdx ? 1 : 0.4 }}>{s}</li>
+    <div className="relative">
+      <div className="cheque" aria-hidden="true">
+        <div className="cheque-main">
+          <div className="cheque-head">
+            <div>
+              <div className="payee-org">Dividend Cheque</div>
+              <div className="text-xs text-[#6f6a5f]">Holder rewards · Solana · valued at receipt</div>
+            </div>
+            <div className="cheque-no font-mono">No. 4EJL·FFP5</div>
+          </div>
+          <div className="headline-label">Rewards received — confirmed payouts only</div>
+          <div className="headline-amount">$128.40 IN NVDAX</div>
+          <div className="amount-words">Illustrative figures — this preview is not a real wallet result. Open the dashboard and analyze a wallet to see your own.</div>
+          <div className="mt-5 space-y-2 text-sm">
+            {[
+              ["04 Dec", "0.2140 NVDAx", "$28.55"],
+              ["28 Nov", "0.1180 NVDAx", "$15.62"],
+              ["21 Nov", "0.0960 NVDAx", "$12.41"],
+            ].map(([d, a, v]) => (
+              <div key={d} className="flex items-center justify-between border-b border-[#e4dcc8] pb-2">
+                <span className="text-[#57534a]">{d}</span><span className="font-mono">{a}</span><span className="font-mono font-semibold text-[#14213d]">{v}</span>
+              </div>
             ))}
-          </ul>
-        )}
+          </div>
+          <div className="mt-5 flex items-end gap-1.5" aria-hidden="true">
+            {[10, 18, 14, 26, 22, 34, 30, 44].map((h, i) => (
+              <div key={i} className="w-6 rounded-t-sm bg-[#14213d]/85" style={{ height: `${h * 2}px` }} />
+            ))}
+            <span className="ml-2 pb-1 text-[11px] uppercase tracking-wider text-[#6f6a5f]">Payouts over time</span>
+          </div>
+        </div>
+        <aside className="cheque-stub">
+          <h3>Tear-off stub</h3>
+          <div className="stub-wallet">4EjLEe…X5FfP5</div>
+          <div><div className="big">$128.40</div>
+            <div className="text-xs text-[#6f6a5f]">confirmed rewards at receipt<br />(14 payouts)</div></div>
+          <div className="flex justify-between text-sm"><span>Reward asset</span><span className="font-mono font-semibold text-[#14213d]">NVDAx</span></div>
+          <div className="flex justify-between text-sm"><span>Worth now</span><span className="font-mono font-semibold text-[#14213d]">$131.02</span></div>
+          <div className="perf text-xs text-[#6f6a5f]">Rewards offset 18.6% of the loss.*</div>
+        </aside>
+      </div>
+      <p className="mt-3 text-xs text-muted-foreground">*Illustrative only. In the real product, an offset is shown only when reward and PnL periods are compatible — otherwise the reason is printed instead.</p>
+    </div>
+  );
+}
+
+function Landing() {
+  return (
+    <div className="min-h-screen bg-background text-foreground">
+      <SiteHeader />
+
+      {/* Hero */}
+      <section className="mx-auto max-w-6xl px-4 sm:px-6 pt-14 pb-16 lg:pt-20 lg:pb-24">
+        <div className="grid items-center gap-12 xl:grid-cols-2">
+          <div>
+            <Badge variant="secondary" className="mb-5">CoinGecko × Solana · Long Tail Hackathon</Badge>
+            <h1 className="font-serif text-5xl sm:text-6xl lg:text-7xl font-bold leading-[1.02] tracking-tight">
+              Your token rewards.<br />Accounted for.
+            </h1>
+            <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted-foreground">
+              See what arrived in your Solana wallet, what those rewards were worth when they landed,
+              and how they compare with your token&apos;s performance.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Button asChild size="lg">
+                <Link href="/dashboard">Analyze a wallet <ArrowRight className="size-4" /></Link>
+              </Button>
+              <Button asChild variant="outline" size="lg">
+                <a href="#how-it-works">See how it works</a>
+              </Button>
+            </div>
+            <ul className="mt-8 space-y-2 text-sm text-muted-foreground">
+              <li className="flex items-center gap-2"><ShieldCheck className="size-4 text-success" /> Read-only — no seed phrase, no private key, nothing to sign</li>
+              <li className="flex items-center gap-2"><BadgeCheck className="size-4 text-success" /> Confirmed rewards only in the headline total — everything else labelled</li>
+              <li className="flex items-center gap-2"><History className="size-4 text-chart-2" /> Every payout valued at its receipt time with CoinGecko data</li>
+            </ul>
+          </div>
+          <div>
+            <Badge variant="outline" className="mb-3 border-chart-2/60 text-muted-foreground">Illustrative product preview</Badge>
+            <IllustrativeCheque />
+          </div>
+        </div>
       </section>
 
-      {result && (
-        <>
-          <div className="cheque-outer">
-            <div className="cheque" ref={chequeRef}>
-              {result.totals.confirmedCount > 0 && <div className="stamp">Rewards verified</div>}
-              <div className="cheque-main">
-                <div className="cheque-head">
-                  <div>
-                    <div className="payee-org">Dividend Cheque</div>
-                    <div className="subtle">Holder rewards · Solana · valued at receipt</div>
-                  </div>
-                  <div className="cheque-no mono">
-                    No. {result.wallet.slice(0, 4).toUpperCase()}·{result.wallet.slice(-4).toUpperCase()}
-                    <br />{fmtDate(result.generatedAt)}
-                  </div>
+      <Separator className="mx-auto max-w-6xl" />
+
+      {/* How it works */}
+      <section id="how-it-works" className="mx-auto max-w-6xl px-4 sm:px-6 py-16 lg:py-20 scroll-mt-20">
+        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-chart-2">How it works</p>
+        <h2 className="mt-3 font-serif text-3xl sm:text-4xl font-bold">From wallet history to a printed cheque</h2>
+        <div className="mt-10 grid gap-6 md:grid-cols-3">
+          {[
+            { n: "01", icon: Wallet, title: "Connect your Solana wallet", body: "Connect Phantom or Solflare read-only, or paste any public Solana address. We never ask for a seed phrase, private key, or signature." },
+            { n: "02", icon: ScanSearch, title: "Identify and value reward transfers", body: "Incoming SPL transfers are classified against verified distributor wallets. Confirmed rewards are priced in USD at the moment each one arrived." },
+            { n: "03", icon: ReceiptText, title: "Generate your reward cheque", body: "A personalised receipt with your confirmed total, payout timeline, trading performance, and — only when periods truly match — a reward-offset figure." },
+          ].map((s) => (
+            <Card key={s.n} className="shadow-none">
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                  <span className="font-serif text-3xl font-bold text-chart-2">{s.n}</span>
+                  <s.icon className="size-5 text-muted-foreground" />
                 </div>
+                <CardTitle className="mt-3 text-lg">{s.title}</CardTitle>
+                <CardDescription className="text-sm leading-relaxed">{s.body}</CardDescription>
+              </CardHeader>
+            </Card>
+          ))}
+        </div>
+      </section>
 
-                <div className="headline-label">
-                  {result.totals.confirmedCount > 0 ? "Rewards received — confirmed payouts only" : "Confirmed rewards"}
+      {/* Features */}
+      <section id="features" className="border-y border-border bg-card/60 scroll-mt-20">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 py-16 lg:py-20">
+          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-chart-2">Features</p>
+          <h2 className="mt-3 font-serif text-3xl sm:text-4xl font-bold">Built for one question: what did holding actually pay?</h2>
+          <div className="mt-12 space-y-14">
+            {[
+              {
+                icon: CircleDollarSign, title: "Historical reward valuation",
+                body: "Memecoins that pair with tokenized stocks (NVDAx, SPYx, TSLAx…) drip-feed holders small payouts. We price each one at its receipt timestamp — CoinGecko's nearest intraday point, with a daily-history fallback — so a payout's value is what it was worth when it landed, not today.",
+                visual: (<div className="space-y-2">{[["09 Dec", "$388.65"], ["09 Dec", "$60.77"], ["09 Dec", "$29.45"]].map(([d, v]) => (<div key={d + v} className="flex justify-between rounded-md border border-border bg-background px-4 py-3 text-sm"><span className="text-muted-foreground">{d} · NVDAx payout</span><span className="font-mono font-semibold">{v} <span className="text-xs font-normal text-muted-foreground">at receipt</span></span></div>))}</div>),
+              },
+              {
+                icon: GitBranch, title: "Reward identification you can audit",
+                body: "A transfer is not automatically a dividend. A payout counts as confirmed only when the asset is a known reward token and the sender is a verified StonkFun distributor wallet. Everything else stays visibly separated as potential or unclassified — never silently merged into your total.",
+                visual: (<div className="flex flex-wrap gap-2"><Badge className="bg-success/15 text-success border-success/30">Confirmed reward</Badge><Badge variant="outline">Potential reward</Badge><Badge variant="secondary">Unclassified transfer</Badge></div>),
+              },
+              {
+                icon: Scale, title: "Wallet performance, honestly framed",
+                body: "CoinGecko wallet PnL (realized + unrealized, all-time) sits alongside your rewards with its scope printed next to it. It is wallet-wide trading performance — not the cost of receiving rewards — and payout transactions don't name the generating coin, so we never attribute PnL to a specific memecoin without evidence.",
+                visual: (<div className="space-y-2 text-sm">{[["Realized PnL · all-time", "$103,857.20", "text-success"], ["Unrealized PnL · all-time", "-$28,042.29", "text-destructive"]].map(([l, v, c]) => (<div key={l} className="flex justify-between rounded-md border border-border bg-background px-4 py-3"><span className="text-muted-foreground">{l}</span><span className={`font-mono font-semibold ${c}`}>{v}</span></div>))}<p className="text-xs text-muted-foreground">Example wallet figures from the live demo wallet.</p></div>),
+              },
+              {
+                icon: Share2, title: "A cheque worth sharing",
+                body: "Your receipt carries a canonical link that reprints itself for anyone who opens it, plus a one-click PNG export. Wallet addresses are shortened on the stub for privacy, and every line links to its Solana transaction.",
+                visual: (<div className="flex flex-wrap gap-2"><Badge variant="outline" className="font-mono font-normal">dividend-cheque.vercel.app/dashboard?w=…</Badge><Badge variant="secondary">PNG export</Badge><Badge variant="secondary">Solscan links</Badge></div>),
+              },
+            ].map((f, i) => (
+              <div key={f.title} className={`grid items-start gap-8 lg:grid-cols-2 ${i % 2 === 1 ? "lg:[&>*:first-child]:order-2" : ""}`}>
+                <div>
+                  <f.icon className="size-6 text-chart-2" />
+                  <h3 className="mt-3 font-serif text-2xl font-bold">{f.title}</h3>
+                  <p className="mt-3 max-w-lg leading-relaxed text-muted-foreground">{f.body}</p>
                 </div>
-                <div className="headline-amount" aria-live="polite">
-                  {typed}{!typingDone && <span className="caret">|</span>}
-                </div>
-                <div className="amount-words">
-                  {result.totals.confirmedCount > 0
-                    ? <>Sum of confirmed distributor payouts at their CoinGecko receipt-time prices
-                        {result.totals.unpricedConfirmedCount > 0 && <> · {result.totals.unpricedConfirmedCount} receipt(s) had no historical price and are excluded</>}.
-                      </>
-                    : "No transfer to this wallet both (a) is a known reward asset such as NVDAx and (b) came from a verified StonkFun distributor wallet. Nothing is invented to fill this cheque."}
-                </div>
-
-                {result.confirmed.length > 0 && (
-                  <div className="rows">
-                    <h3>Reward breakdown — confirmed</h3>
-                    <div className="table-scroll"><table>
-                      <thead><tr><th>Date</th><th>Asset</th><th>From</th><th className="num">Amount</th><th className="num">Value at receipt</th></tr></thead>
-                      <tbody>
-                        {result.confirmed.slice(0, 30).map((t: ValuedTransfer) => (
-                          <tr key={t.id}>
-                            <td>{fmtDate(t.timestamp)}</td>
-                            <td><strong>{t.symbol}</strong><div className="txhash"><a href={explorerTx(t.txHash)} target="_blank" rel="noreferrer">tx · Solscan</a></div></td>
-                            <td>{t.distributorLabel ?? "Verified distributor"}</td>
-                            <td className="num">{formatAmount(t.amount)}</td>
-                            <td className="num">{t.valueUsdAtReceipt !== null ? formatUsd(t.valueUsdAtReceipt) : "no price"}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table></div>
-                    {result.confirmed.length > 30 && <p className="subtle">Showing the 30 most recent confirmed receipts of {result.confirmed.length}; totals cover all priced receipts.</p>}
-                  </div>
-                )}
-
-                {result.potential.length > 0 && (
-                  <div className="rows">
-                    <h3>Potential rewards — not in the headline</h3>
-                    <p className="subtle">
-                      Incoming reward-asset transfers (e.g. NVDAx) whose sender is not a verified distributor.
-                      They may be rewards via another route, or plain buys/transfers — worth{" "}
-                      <strong>{formatUsd(result.totals.potentialHistoricalUsd)}</strong> at receipt. Kept separate on purpose; a transfer is not automatically a dividend.
-                    </p>
-                    <div className="table-scroll"><table>
-                      <thead><tr><th>Date</th><th>Asset</th><th className="num">Amount</th><th className="num">Value at receipt</th></tr></thead>
-                      <tbody>
-                        {result.potential.slice(0, 10).map((t) => (
-                          <tr key={t.id}>
-                            <td>{fmtDate(t.timestamp)}</td><td>{t.symbol}</td>
-                            <td className="num">{formatAmount(t.amount)}</td>
-                            <td className="num">{t.valueUsdAtReceipt !== null ? formatUsd(t.valueUsdAtReceipt) : "no price"}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table></div>
-                  </div>
-                )}
-
-                {result.totals.confirmedCount === 0 && (
-                  <div className="rows">
-                    <p className="subtle">
-                      This wallet's incoming transfers in the window were classified as:{" "}
-                      {result.potential.length} potential reward(s), {result.unclassified.length}+ unclassified incoming transfer(s).
-                      Try the demo wallet above to see a confirmed cheque, or widen the history window.
-                    </p>
-                  </div>
-                )}
-
-                <div className="section">
-                  <h3>Trading performance — CoinGecko wallet PnL</h3>
-                  {pnl && pnlTotal !== null ? (
-                    <>
-                      <div className="kv"><span>Realized PnL (all-time, Solana)</span><span className={`v ${pnl.totalRealizedUsd < 0 ? "neg" : "pos"}`}>{formatUsd(pnl.totalRealizedUsd)}</span></div>
-                      <div className="kv"><span>Unrealized PnL (all-time, Solana)</span><span className={`v ${pnl.totalUnrealizedUsd < 0 ? "neg" : "pos"}`}>{formatUsd(pnl.totalUnrealizedUsd)}</span></div>
-                      <div className="kv"><span>Tokens traded</span><span className="v">{pnl.totalTokens}</span></div>
-                      <p className="subtle" style={{ marginTop: 8 }}>
-                        Wallet-wide trading PnL — not the cost of receiving rewards, and not attributed to a single
-                        generating coin (payout transactions don't name it). Rows marked{" "}
-                        <span className="chip reward">reward asset</span> are the PnL of selling the reward tokens themselves.
-                      </p>
-                      <div className="table-scroll"><table>
-                        <thead><tr><th>Token</th><th className="num">Realized PnL</th><th className="num">Unrealized PnL</th></tr></thead>
-                        <tbody>
-                          {pnl.tokens.slice(0, 12).map((t) => (
-                            <tr key={t.address}>
-                              <td>{t.symbol} {t.isRewardAsset && <span className="chip reward">reward asset</span>}</td>
-                              <td className={`num ${t.realizedPnlUsd != null && t.realizedPnlUsd < 0 ? "neg" : ""}`}>{t.realizedPnlUsd !== null ? formatUsd(t.realizedPnlUsd) : "—"}</td>
-                              <td className={`num ${t.unrealizedPnlUsd != null && t.unrealizedPnlUsd < 0 ? "neg" : ""}`}>{t.unrealizedPnlUsd !== null ? formatUsd(t.unrealizedPnlUsd) : "—"}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table></div>
-                    </>
-                  ) : (
-                    <p className="reason">{result.sources.pnlReason ?? "Wallet PnL unavailable for this wallet."}</p>
-                  )}
-
-                  {result.offset.available && result.offset.percent !== null ? (
-                    <div className="offset-box">
-                      <div className="subtle" style={{ letterSpacing: ".18em", textTransform: "uppercase", fontWeight: 600 }}>Reward offset</div>
-                      <div className="pct">Rewards offset {result.offset.percent.toFixed(1)}% of the loss</div>
-                      <p className="subtle" style={{ margin: "6px 0 0" }}>{result.offset.basis}</p>
-                    </div>
-                  ) : (
-                    <p className="reason"><strong>Reward offset not calculated.</strong> {result.offset.reason}</p>
-                  )}
-                </div>
+                <Card className="shadow-none"><CardContent className="pt-5">{f.visual}</CardContent></Card>
               </div>
+            ))}
+          </div>
+        </div>
+      </section>
 
-              <aside className="cheque-stub stub">
-                <h3>Tear-off stub</h3>
-                <div className="stub-wallet">{shortenAddress(result.wallet)}</div>
-                <div><div className="big">{formatUsd(result.totals.confirmedHistoricalUsd)}</div>
-                  <div className="subtle">confirmed rewards at receipt<br />({result.totals.confirmedCount} payout{result.totals.confirmedCount === 1 ? "" : "s"})</div></div>
-                <div className="kv" style={{ border: "none" }}><span>Reward asset</span><span className="v">{topAsset?.symbol ?? "—"}</span></div>
-                <div className="kv" style={{ border: "none" }}><span>Worth now</span><span className="v">{formatUsd(result.totals.confirmedCurrentUsd)}</span></div>
-                <div className="kv" style={{ border: "none" }}><span>Window</span><span className="v">{result.window.from ? fmtDate(result.window.from) : "—"} →</span></div>
-                <div className="kv" style={{ border: "none" }}><span>Trading PnL</span><span className={`v ${pnlTotal !== null && pnlTotal < 0 ? "neg" : pnlTotal !== null ? "pos" : ""}`}>{pnlTotal !== null ? formatUsd(pnlTotal) : "unavailable"}</span></div>
-                <div className="perf subtle">
-                  {result.offset.available && result.offset.percent !== null
-                    ? `Rewards offset ${result.offset.percent.toFixed(1)}% of the loss.`
-                    : "Offset % withheld — see methodology. Different periods are never blended into one number."}
-                </div>
-              </aside>
+      {/* Methodology */}
+      <section id="methodology" className="mx-auto max-w-6xl px-4 sm:px-6 py-16 lg:py-20 scroll-mt-20">
+        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-chart-2">Data &amp; methodology</p>
+        <h2 className="mt-3 font-serif text-3xl sm:text-4xl font-bold">How to trust a number on your cheque</h2>
+        <div className="mt-10 grid gap-6 md:grid-cols-2">
+          {[
+            { icon: Landmark, title: "CoinGecko wallet transfer data", body: "Incoming SPL transfers come from CoinGecko's Analyst wallet endpoints (30-day cursor-paginated windows). Without an Analyst key, the app falls back to a read-only Solana RPC scan and labels it as such." },
+            { icon: Timer, title: "Historical token valuation", body: "Each confirmed receipt is priced at its block timestamp: nearest CoinGecko market-chart point to receipt time, falling back to CoinGecko's daily history price for that date. Unpriced receipts are excluded from totals and counted — never estimated." },
+            { icon: Fingerprint, title: "Verified reward-source classification", body: "Confirmed means: known reward asset (xStocks such as NVDAx) AND sender is the verified StonkFun reward/payout wallet. Reward-asset transfers from anyone else are potential rewards; all other incoming transfers are unclassified." },
+            { icon: Scale, title: "PnL scope & offset eligibility", body: "CoinGecko PnL is all-time and wallet-wide. A reward-offset percentage is calculated only when confirmed rewards exist, total PnL is negative, and the reward window provably reaches your earliest observed trade — otherwise the app prints why it was withheld instead of blending mismatched periods." },
+          ].map((m) => (
+            <Card key={m.title} className="shadow-none">
+              <CardHeader>
+                <m.icon className="size-5 text-chart-2" />
+                <CardTitle className="mt-2 text-base">{m.title}</CardTitle>
+                <CardDescription className="leading-relaxed">{m.body}</CardDescription>
+              </CardHeader>
+            </Card>
+          ))}
+        </div>
+
+        <Card className="mt-8 border-chart-2/40 bg-accent/40 shadow-none">
+          <CardContent className="flex flex-col gap-3 pt-5 sm:flex-row sm:items-start">
+            <ShieldCheck className="mt-0.5 size-5 shrink-0 text-success" />
+            <div>
+              <h3 className="font-semibold">Privacy &amp; security</h3>
+              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                Wallet connection is read-only. Analyzing a public address needs no private key, no seed phrase,
+                and no transaction approval. We never request signatures, store your wallet, or expose API keys in the browser.
+              </p>
             </div>
-          </div>
+          </CardContent>
+        </Card>
+      </section>
 
-          <div className="actions-row">
-            <button className="btn" onClick={() => void shareNative()}>{copied ? "Link copied ✓" : "Share this cheque"}</button>
-            <button className="btn ghost" onClick={() => void copyShare()}>{copied ? "Copied ✓" : "Copy canonical link"}</button>
-            <button className="btn ghost" onClick={() => void exportPng()}>Export receipt image</button>
-            <a className="btn ghost" style={{ textDecoration: "none", display: "inline-flex", alignItems: "center" }}
-               href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(`My Dividend Cheque: ${headline}. Confirmed holder rewards, valued when they arrived.`)}&url=${encodeURIComponent(shareUrl())}`}
-               target="_blank" rel="noreferrer">Post to X</a>
+      {/* FAQ */}
+      <section id="faq" className="border-t border-border bg-card/60 scroll-mt-20">
+        <div className="mx-auto max-w-3xl px-4 sm:px-6 py-16 lg:py-20">
+          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-chart-2">FAQ</p>
+          <h2 className="mt-3 font-serif text-3xl sm:text-4xl font-bold">Questions, answered plainly</h2>
+          <div className="mt-10 space-y-3">
+            {[
+              ["What is Dividend Cheque?", "A Solana wallet companion that turns reward-bearing token payouts into a personalised, historically-valued receipt — what arrived, what it was worth at arrival, and how your trading performed alongside it."],
+              ["Which Solana wallets are supported?", "Any public Solana address can be pasted. For one-click connect, Phantom and Solflare (injected providers) are supported. Connection is read-only."],
+              ["How are rewards identified?", "Deterministically: a known reward asset (such as NVDAx) received from a verified StonkFun distributor wallet is a confirmed reward. Reward-asset transfers from other senders are potential rewards; everything else is unclassified. The categories are never merged."],
+              ["How are historical prices calculated?", "Each receipt is priced at its block timestamp using CoinGecko: nearest intraday market-chart point to receipt time, with CoinGecko's daily history price as fallback. Receipts without a price are excluded from totals and counted."],
+              ["Why can reward offset be unavailable?", "Because CoinGecko PnL is all-time while rewards cover a retrieved window. If the periods can't be proven compatible (or PnL isn't negative), showing a percentage would mislead — so the app explains the withholding instead."],
+              ["Does connecting a wallet authorize transactions?", "No. Dividend Cheque only reads public wallet history. It never requests a seed phrase, private key, message signature, or transaction approval."],
+              ["Can I share my cheque?", "Yes — copy the canonical link (it reprints the cheque for whoever opens it) or export the receipt as a PNG image. Wallet addresses are shortened on the stub."],
+            ].map(([q, a]) => (
+              <details key={q} className="group rounded-lg border border-border bg-background px-5 py-4">
+                <summary className="cursor-pointer list-none font-semibold marker:hidden flex items-center justify-between">
+                  {q}
+                  <span className="text-chart-2 transition-transform group-open:rotate-45 text-xl leading-none">+</span>
+                </summary>
+                <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{a}</p>
+              </details>
+            ))}
           </div>
-
-          <div className="method">
-            <h3>How this cheque was calculated</h3>
-            <ul>
-              <li><strong>Transfers:</strong> {result.sources.transfersNote}</li>
-              <li><strong>Confirmed reward</strong> = mint is a known reward asset (xStocks such as NVDAx/SPYx/TSLAx) <em>and</em> sender is the verified StonkFun reward/payout wallet. Everything else is labelled potential or unclassified — never silently merged.</li>
-              <li><strong>Prices:</strong> {result.sources.pricing}</li>
-              <li><strong>PnL:</strong> {pnl ? pnl.methodology : (result.sources.pnlReason ?? "unavailable")}</li>
-            </ul>
-            <h3>Known limitations</h3>
-            <ul>{result.limitations.map((l) => <li key={l.slice(0, 40)}>{l}</li>)}</ul>
-            <details>
-              <summary>Unclassified incoming transfers ({result.unclassified.length} sampled)</summary>
-              <p className="subtle">Ordinary incoming SPL transfers that are neither confirmed nor potential rewards. Excluded from every total above.</p>
-              <div className="table-scroll"><table>
-                <thead><tr><th>Date</th><th>Symbol</th><th className="num">Amount</th></tr></thead>
-                <tbody>
-                  {result.unclassified.slice(0, 15).map((t) => (
-                    <tr key={t.id}><td>{fmtDate(t.timestamp)}</td><td>{t.symbol}</td><td className="num">{formatAmount(t.amount)}</td></tr>
-                  ))}
-                </tbody>
-              </table></div>
-            </details>
+          <div className="mt-10 text-center">
+            <Button asChild size="lg"><Link href="/dashboard">Analyze a wallet <ArrowRight className="size-4" /></Link></Button>
           </div>
-        </>
-      )}
+        </div>
+      </section>
 
-      <footer className="footer-note">
-        Dividend Cheque is an informational receipt, not financial advice and not an audited profit statement.<br />
-        Price &amp; PnL data provided by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">CoinGecko API</a>.
-        Wallet data is read from public Solana records / CoinGecko wallet endpoints. No keys, seeds, or signatures are ever requested.
+      {/* Footer */}
+      <footer className="border-t border-border">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 py-12">
+          <div className="flex flex-col gap-8 md:flex-row md:items-start md:justify-between">
+            <div className="max-w-sm">
+              <Wordmark />
+              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                Your token rewards, accounted for. Dividend Cheque is an informational receipt — not financial advice and not an audited profit statement.
+              </p>
+            </div>
+            <nav className="flex gap-14 text-sm" aria-label="Footer">
+              <div className="space-y-2.5">
+                <p className="font-semibold">Product</p>
+                <p><Link className="text-muted-foreground hover:text-foreground" href="/dashboard">Dashboard</Link></p>
+                <p><a className="text-muted-foreground hover:text-foreground" href="#how-it-works">How it works</a></p>
+                <p><a className="text-muted-foreground hover:text-foreground" href="#methodology">Methodology</a></p>
+              </div>
+              <div className="space-y-2.5">
+                <p className="font-semibold">Resources</p>
+                <p><a className="text-muted-foreground hover:text-foreground" href="https://github.com/samixrd/dividend-cheque" target="_blank" rel="noreferrer">GitHub</a></p>
+                <p><a className="text-muted-foreground hover:text-foreground" href="https://docs.coingecko.com/" target="_blank" rel="noreferrer">CoinGecko API docs</a></p>
+                <p><a className="text-muted-foreground hover:text-foreground" href="https://solana.com" target="_blank" rel="noreferrer">Solana</a></p>
+              </div>
+            </nav>
+          </div>
+          <Separator className="my-8" />
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            Price &amp; PnL data provided by <a className="underline underline-offset-2 hover:text-foreground" href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">CoinGecko API</a>.
+            Wallet data is read from public Solana records / CoinGecko wallet endpoints. Reward-mechanism wallet tracing references Bitquery Research (Sep 2026).
+            No keys, seeds, or signatures are ever requested. Built for the Long Tail: CoinGecko API × Solana Hackathon 2026 (Consumer Apps).
+          </p>
+        </div>
       </footer>
     </div>
   );

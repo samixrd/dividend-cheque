@@ -1,0 +1,555 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import {
+  LayoutDashboard, ReceiptText, History, BookOpenText, Info, Wallet, RefreshCw,
+  ExternalLink, ChevronLeft, ChevronRight, ArrowUpDown, ShieldCheck, Landmark, Scale,
+} from "lucide-react";
+import {
+  Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent,
+  SidebarGroupLabel, SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuButton,
+  SidebarMenuItem, SidebarProvider, SidebarTrigger,
+} from "@/components/ui/sidebar";
+import {
+  Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Wordmark } from "@/components/brand";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { RewardCheque } from "@/components/reward-cheque";
+import type { ChequeResult, ValuedTransfer } from "@/lib/types";
+import { DEMO_WALLET } from "@/lib/registry";
+import { isValidSolanaAddress, shortenAddress } from "@/lib/validate";
+import { formatAmount, formatUsd } from "@/lib/money";
+import { cn } from "@/lib/utils";
+
+const LOADING_STEPS = [
+  "Reading this wallet's Solana history…",
+  "Separating confirmed distributor payouts from ordinary transfers…",
+  "Pricing every receipt at the moment it arrived (CoinGecko)…",
+  "Printing your cheque…",
+];
+
+type View = "overview" | "cheque" | "history" | "methodology" | "about";
+type ClassFilter = "all" | "confirmed_reward" | "potential_reward" | "unclassified_incoming";
+
+const NAV: Array<{ group: string; items: Array<{ view: View; label: string; icon: typeof LayoutDashboard }> }> = [
+  { group: "Overview", items: [{ view: "overview", label: "Dashboard", icon: LayoutDashboard }] },
+  {
+    group: "Analysis",
+    items: [
+      { view: "cheque", label: "Reward Cheque", icon: ReceiptText },
+      { view: "history", label: "Payout History", icon: History },
+      { view: "methodology", label: "Methodology", icon: BookOpenText },
+    ],
+  },
+  { group: "Other", items: [{ view: "about", label: "About Dividend Cheque", icon: Info }] },
+];
+
+function fmtDate(iso: string) {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" });
+}
+
+function PayoutChart({ rows }: { rows: ValuedTransfer[] }) {
+  const buckets = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const r of rows) {
+      if (r.valueUsdAtReceipt === null) continue;
+      const day = r.timestamp.slice(0, 10);
+      map.set(day, (map.get(day) ?? 0) + r.valueUsdAtReceipt);
+    }
+    return [...map.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1));
+  }, [rows]);
+  if (buckets.length === 0) return null;
+  const max = Math.max(...buckets.map((b) => b[1]), 0.0001);
+  const W = 640, H = 168, pad = 8;
+  const slot = (W - pad * 2) / buckets.length;
+  const barW = Math.min(72, Math.max(4, slot - 6));
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base">Confirmed reward value by day</CardTitle>
+        <CardDescription>Historical USD at receipt, CoinGecko-priced. {buckets.length} day{buckets.length === 1 ? "" : "s"} with confirmed payouts.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Bar chart of confirmed reward value by day">
+          <line x1={pad} y1={H - 22} x2={W - pad} y2={H - 22} stroke="var(--color-border)" strokeWidth="1" />
+          {buckets.map(([day, v], i) => {
+            const h = Math.max(2, ((v / max) * (H - 52)));
+            const cx = pad + i * slot + slot / 2;
+            const x = cx - barW / 2;
+            return (
+              <g key={day}>
+                <rect x={x} y={H - 22 - h} width={barW} height={h} rx="1.5" fill="var(--color-chart-1)">
+                  <title>{`${day}: ${formatUsd(v)}`}</title>
+                </rect>
+                <text x={cx} y={H - 28 - h} fontSize="11" fontWeight="600" textAnchor="middle" fill="var(--color-foreground)">{formatUsd(v)}</text>
+              </g>
+            );
+          })}
+          <text x={pad} y={H - 6} fontSize="10" fill="var(--color-muted-foreground)">{buckets[0][0]}</text>
+          <text x={W - pad} y={H - 6} fontSize="10" textAnchor="end" fill="var(--color-muted-foreground)">{buckets[buckets.length - 1][0]}</text>
+        </svg>
+      </CardContent>
+    </Card>
+  );
+}
+
+export default function DashboardPage() {
+  const [view, setView] = useState<View>("overview");
+  const [walletInput, setWalletInput] = useState("");
+  const [days, setDays] = useState(90);
+  const [connected, setConnected] = useState<string | null>(null);
+  const [connectError, setConnectError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [stepIdx, setStepIdx] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<ChequeResult | null>(null);
+  const [classFilter, setClassFilter] = useState<ClassFilter>("all");
+  const [tokenFilter, setTokenFilter] = useState("");
+  const [sortByValue, setSortByValue] = useState(false);
+  const [page, setPage] = useState(1);
+
+  const analyze = useCallback(async (wallet: string, d: number) => {
+    const w = wallet.trim();
+    if (!isValidSolanaAddress(w)) {
+      setError("That doesn't look like a Solana wallet address. Paste a public address (base58, 32–44 characters). We never ask for a seed phrase or private key.");
+      setResult(null);
+      return;
+    }
+    setError(null); setResult(null); setLoading(true); setStepIdx(0); setPage(1);
+    const reduced = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const stepTimer = reduced ? null : setInterval(() => setStepIdx((i) => Math.min(i + 1, LOADING_STEPS.length - 1)), 2600);
+    try {
+      const res = await fetch(`/api/cheque?w=${encodeURIComponent(w)}&days=${d}`);
+      const body = await res.json();
+      if (!res.ok) throw new Error(body?.error || `Request failed (${res.status})`);
+      setWalletInput(w);
+      setResult(body as ChequeResult);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Something went wrong while reading this wallet. Try again.");
+    } finally {
+      if (stepTimer) clearInterval(stepTimer);
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const w = params.get("w") || params.get("wallet");
+    const d = Number(params.get("days") || "90");
+    if (w) {
+      setWalletInput(w);
+      const dd = Number.isFinite(d) ? Math.min(365, Math.max(7, d)) : 90;
+      setDays(dd);
+      void analyze(w, dd);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  async function connectWallet(kind: "phantom" | "solflare") {
+    setConnectError(null);
+    const w = window as any;
+    const provider = kind === "phantom" ? (w.phantom?.solana || w.solana) : w.solflare || w.solana;
+    if (!provider?.connect) {
+      setConnectError(kind === "phantom"
+        ? "No Phantom wallet found in this browser. Install Phantom — or just paste a public wallet address; reading needs no wallet at all."
+        : "No Solflare wallet found in this browser. Install Solflare — or just paste a public wallet address.");
+      return;
+    }
+    try {
+      const resp = await provider.connect();
+      const pk = resp?.publicKey?.toString?.() || provider.publicKey?.toString?.();
+      if (!pk) throw new Error("Wallet connected but returned no public key.");
+      setConnected(pk);
+      setWalletInput(pk);
+      setView("overview");
+      void analyze(pk, days);
+    } catch (e) {
+      setConnectError(e instanceof Error ? e.message : "Wallet connection was declined. You can still paste a public address — Dividend Cheque is read-only.");
+    }
+  }
+
+  const shareUrl = useMemo(() => {
+    const w = (result?.wallet || walletInput).trim();
+    return typeof window !== "undefined" ? `${window.location.origin}/dashboard?w=${encodeURIComponent(w)}&days=${days}` : `/dashboard?w=${encodeURIComponent(w)}&days=${days}`;
+  }, [result, walletInput, days]);
+
+  const allRows: ValuedTransfer[] = useMemo(() => result ? [...result.confirmed, ...result.potential, ...result.unclassified] : [], [result]);
+  const filteredRows = useMemo(() => {
+    let rows = allRows.filter((r) => {
+      if (classFilter !== "all" && r.classification !== classFilter) return false;
+      if (tokenFilter && !r.symbol.toLowerCase().includes(tokenFilter.toLowerCase())) return false;
+      return true;
+    });
+    rows = [...rows].sort((a, b) => sortByValue
+      ? (b.valueUsdAtReceipt ?? -1) - (a.valueUsdAtReceipt ?? -1)
+      : (a.timestamp < b.timestamp ? 1 : -1));
+    return rows;
+  }, [allRows, classFilter, tokenFilter, sortByValue]);
+  const PAGE_SIZE = 10;
+  const pageCount = Math.max(1, Math.ceil(filteredRows.length / PAGE_SIZE));
+  const pageRows = filteredRows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
+  const pnl = result?.pnl ?? null;
+  const pnlTotal = pnl ? pnl.totalRealizedUsd + pnl.totalUnrealizedUsd : null;
+  const viewLabel = NAV.flatMap((g) => g.items).find((i) => i.view === view)?.label ?? "Dashboard";
+
+  const walletPanel = (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 font-serif text-xl"><Wallet className="size-5 text-chart-2" /> Analyze a wallet</CardTitle>
+        <CardDescription>Read-only. We look up a public wallet&apos;s history — no seed phrase, no private key, nothing to sign.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={() => void connectWallet("phantom")}>Connect Phantom</Button>
+          <Button variant="outline" onClick={() => void connectWallet("solflare")}>Connect Solflare</Button>
+          <Button variant="ghost" onClick={() => { setWalletInput(DEMO_WALLET); void analyze(DEMO_WALLET, days); }}>Try the demo wallet</Button>
+          {connected && <Badge variant="secondary" className="font-mono">Connected · {shortenAddress(connected)}</Badge>}
+        </div>
+        <form className="mt-4 flex flex-col gap-3 lg:flex-row lg:items-start" onSubmit={(e) => { e.preventDefault(); void analyze(walletInput, days); }}>
+          <div className="min-w-0 flex-1 space-y-1.5">
+            <Label htmlFor="wallet-input" className="sr-only">Solana wallet address</Label>
+            <Input id="wallet-input" value={walletInput} onChange={(e) => setWalletInput(e.target.value)}
+              placeholder="Paste a Solana wallet address…" className="font-mono" autoComplete="off" spellCheck={false} />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="days-select" className="sr-only">History window</Label>
+            <select id="days-select" value={days} onChange={(e) => setDays(Number(e.target.value))}
+              className="h-9 w-full sm:w-[150px] rounded-md border border-input bg-background px-2 text-sm" aria-label="History window">
+              <option value={30}>Last 30 days</option><option value={90}>Last 90 days</option>
+              <option value={180}>Last 6 months</option><option value={365}>Last 12 months</option>
+            </select>
+          </div>
+          <Button type="submit" disabled={loading}>{loading ? "Reading…" : "Print my cheque"}</Button>
+        </form>
+        {connectError && <Alert variant="destructive" className="mt-4"><AlertTitle>Wallet connection</AlertTitle><AlertDescription>{connectError}</AlertDescription></Alert>}
+        {error && <Alert variant="destructive" className="mt-4"><AlertTitle>Couldn&apos;t read that wallet</AlertTitle><AlertDescription>{error}</AlertDescription></Alert>}
+        {loading && (
+          <div className="mt-5 space-y-2" aria-live="polite">
+            <ul className="space-y-1 text-sm">
+              {LOADING_STEPS.map((s, i) => (
+                <li key={s} className={cn(i === stepIdx && "font-medium text-foreground animate-pulse", i < stepIdx && "text-muted-foreground", i > stepIdx && "text-muted-foreground/60")}>{s}</li>
+              ))}
+            </ul>
+            <div className="space-y-2 pt-2"><Skeleton className="h-8 w-full" /><Skeleton className="h-24 w-full" /></div>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+
+  const emptyState = !loading && !result && (
+    <Card className="border-dashed">
+      <CardHeader>
+        <CardTitle className="font-serif text-2xl">Understand your wallet rewards.</CardTitle>
+        <CardDescription>Connect a Solana wallet or paste a public address to generate your reward cheque. Confirmed payouts are valued at receipt; potential and unclassified transfers stay clearly separated.</CardDescription>
+      </CardHeader>
+    </Card>
+  );
+
+  const summaryCards = result && (
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {[
+        { label: "Historical rewards received", value: formatUsd(result.totals.confirmedHistoricalUsd), note: "Confirmed payouts at receipt-time prices" },
+        { label: "Current estimated value", value: formatUsd(result.totals.confirmedCurrentUsd), note: "Same confirmed payouts at today's price" },
+        { label: "Confirmed payouts", value: String(result.totals.confirmedCount), note: result.totals.unpricedConfirmedCount > 0 ? `${result.totals.unpricedConfirmedCount} unpriced (excluded)` : "All priced where a price exists" },
+        { label: "Potential / unclassified", value: `${result.potential.length} / ${result.unclassified.length}`, note: "Kept separate — never in the headline" },
+      ].map((c) => (
+        <Card key={c.label} className="shadow-none">
+          <CardHeader className="pb-2">
+            <CardDescription className="text-xs font-medium uppercase tracking-wide">{c.label}</CardDescription>
+            <CardTitle className="font-mono text-2xl">{c.value}</CardTitle>
+          </CardHeader>
+          <CardContent><p className="text-xs text-muted-foreground">{c.note}</p></CardContent>
+        </Card>
+      ))}
+    </div>
+  );
+
+  const pnlPanel = result && (
+    <Card>
+      <CardHeader>
+        <div className="flex flex-wrap items-center gap-2">
+          <CardTitle className="font-serif text-xl">Trading performance</CardTitle>
+          <Badge variant="outline">Wallet-wide PnL</Badge>
+          <Badge variant="secondary">All-time data</Badge>
+          {!result.offset.available && <Badge variant="outline" className="border-warning/50 text-warning">Offset unavailable</Badge>}
+        </div>
+        <CardDescription>CoinGecko wallet PnL for Solana. Wallet-wide trading performance — not the cost of receiving rewards, and not attributed to a single generating coin.</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-5">
+        {pnl && pnlTotal !== null ? (
+          <>
+            <div className="grid gap-4 sm:grid-cols-3">
+              {[
+                { l: "Realized PnL (all-time)", v: pnl.totalRealizedUsd },
+                { l: "Unrealized PnL (all-time)", v: pnl.totalUnrealizedUsd },
+                { l: "Total (realized + unrealized)", v: pnlTotal },
+              ].map((x) => (
+                <div key={x.l} className="rounded-md border border-border bg-background px-4 py-3">
+                  <p className="text-xs text-muted-foreground">{x.l}</p>
+                  <p className={cn("mt-1 font-mono text-lg font-semibold", x.v < 0 ? "text-destructive" : "text-success")}>{formatUsd(x.v)}</p>
+                </div>
+              ))}
+            </div>
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader><TableRow><TableHead>Token</TableHead><TableHead className="text-right">Realized PnL</TableHead><TableHead className="text-right">Unrealized PnL</TableHead></TableRow></TableHeader>
+                <TableBody>
+                  {pnl.tokens.slice(0, 12).map((t) => (
+                    <TableRow key={t.address}>
+                      <TableCell>{t.symbol} {t.isRewardAsset && <Badge variant="secondary" className="ml-1">Reward asset</Badge>}</TableCell>
+                      <TableCell className={cn("text-right font-mono", t.realizedPnlUsd != null && t.realizedPnlUsd < 0 && "text-destructive")}>{t.realizedPnlUsd !== null ? formatUsd(t.realizedPnlUsd) : "—"}</TableCell>
+                      <TableCell className={cn("text-right font-mono", t.unrealizedPnlUsd != null && t.unrealizedPnlUsd < 0 && "text-destructive")}>{t.unrealizedPnlUsd !== null ? formatUsd(t.unrealizedPnlUsd) : "—"}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+            <p className="text-xs leading-relaxed text-muted-foreground">{pnl.methodology} Rows marked “Reward asset” are the PnL of selling reward tokens themselves (received at ~$0 buy cost).</p>
+          </>
+        ) : (
+          <Alert><AlertTitle>PnL unavailable</AlertTitle><AlertDescription>{result.sources.pnlReason ?? "Wallet PnL unavailable for this wallet."}</AlertDescription></Alert>
+        )}
+        {result.offset.available && result.offset.percent !== null ? (
+          <div className="rounded-md border border-primary/40 bg-accent/40 px-4 py-4">
+            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Reward offset</p>
+            <p className="mt-1 font-serif text-3xl font-bold">Rewards offset {result.offset.percent.toFixed(1)}% of the loss</p>
+            <p className="mt-1 text-sm text-muted-foreground">{result.offset.basis}</p>
+          </div>
+        ) : (
+          <Alert><AlertTitle>Reward offset not calculated</AlertTitle><AlertDescription>{result.offset.reason}</AlertDescription></Alert>
+        )}
+      </CardContent>
+    </Card>
+  );
+
+  const historyPanel = result && (
+    <Card>
+      <CardHeader>
+        <CardTitle className="font-serif text-xl">Payout history</CardTitle>
+        <CardDescription>All retrieved incoming transfers, classified. Confirmed, potential, and unclassified records stay distinct.</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <Tabs value={classFilter} onValueChange={(v) => { setClassFilter(v as ClassFilter); setPage(1); }}>
+            <TabsList>
+              <TabsTrigger value="all">All</TabsTrigger>
+              <TabsTrigger value="confirmed_reward">Confirmed</TabsTrigger>
+              <TabsTrigger value="potential_reward">Potential</TabsTrigger>
+              <TabsTrigger value="unclassified_incoming">Unclassified</TabsTrigger>
+            </TabsList>
+          </Tabs>
+          <div className="flex gap-2">
+            <Input value={tokenFilter} onChange={(e) => { setTokenFilter(e.target.value); setPage(1); }} placeholder="Filter by token symbol…" className="w-[200px]" aria-label="Filter by token symbol" />
+            <Button variant="outline" size="sm" onClick={() => setSortByValue((s) => !s)} title="Toggle sort: date / historical value">
+              <ArrowUpDown className="size-4" /> {sortByValue ? "Value" : "Date"}
+            </Button>
+          </div>
+        </div>
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Date</TableHead><TableHead>Asset</TableHead><TableHead className="text-right">Quantity</TableHead>
+                <TableHead className="text-right">Historical value</TableHead><TableHead className="text-right">Current est.</TableHead>
+                <TableHead>Sender</TableHead><TableHead>Classification</TableHead><TableHead className="text-right">Transaction</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {pageRows.map((t) => (
+                <TableRow key={t.id}>
+                  <TableCell className="whitespace-nowrap">{fmtDate(t.timestamp)}</TableCell>
+                  <TableCell className="font-medium">{t.symbol}</TableCell>
+                  <TableCell className="text-right font-mono">{formatAmount(t.amount)}</TableCell>
+                  <TableCell className="text-right font-mono">{t.valueUsdAtReceipt !== null ? formatUsd(t.valueUsdAtReceipt) : "—"}</TableCell>
+                  <TableCell className="text-right font-mono">{t.valueUsdCurrent !== null ? formatUsd(t.valueUsdCurrent) : "—"}</TableCell>
+                  <TableCell className="text-muted-foreground">{t.distributorLabel ?? (t.fromAddress ? <span className="font-mono text-xs">{shortenAddress(t.fromAddress)}</span> : "Unknown")}</TableCell>
+                  <TableCell>
+                    {t.classification === "confirmed_reward" && <Badge className="bg-success/15 text-success border-success/30 hover:bg-success/15">Confirmed</Badge>}
+                    {t.classification === "potential_reward" && <Badge variant="outline">Potential</Badge>}
+                    {t.classification === "unclassified_incoming" && <Badge variant="secondary">Unclassified</Badge>}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <a href={`https://solscan.io/tx/${t.txHash}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm text-primary hover:underline">
+                      Solscan <ExternalLink className="size-3.5" />
+                    </a>
+                  </TableCell>
+                </TableRow>
+              ))}
+              {pageRows.length === 0 && (
+                <TableRow><TableCell colSpan={8} className="py-8 text-center text-muted-foreground">No transfers match this filter.</TableCell></TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </div>
+        <div className="flex items-center justify-between text-sm text-muted-foreground">
+          <span>{filteredRows.length} transfer(s) · page {page} of {pageCount}</span>
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}><ChevronLeft className="size-4" /> Prev</Button>
+            <Button variant="outline" size="sm" disabled={page >= pageCount} onClick={() => setPage((p) => Math.min(pageCount, p + 1))}>Next <ChevronRight className="size-4" /></Button>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+
+  const methodologyPanel = (
+    <div className="space-y-4">
+      <Card>
+        <CardHeader><CardTitle className="font-serif text-xl">How your cheque is calculated</CardTitle>
+          <CardDescription>{result ? result.sources.transfersNote : "Static methodology — analyze a wallet to see a cheque-specific calculation summary."}</CardDescription></CardHeader>
+        <CardContent className="space-y-3 text-sm leading-relaxed text-muted-foreground">
+          <p><strong className="text-foreground">Confirmed reward</strong> = mint is a known reward asset (xStocks such as NVDAx/SPYx/TSLAx) <em>and</em> sender is the verified StonkFun reward/payout wallet. <strong className="text-foreground">Potential reward</strong> = reward asset from any other sender. Everything else is <strong className="text-foreground">unclassified</strong>. Categories are never merged.</p>
+          <p><strong className="text-foreground">Historical pricing:</strong> {result ? result.sources.pricing : "Nearest CoinGecko market-chart point to each receipt timestamp, with CoinGecko daily history as fallback."}</p>
+          <p><strong className="text-foreground">PnL scope:</strong> {result?.pnl ? result.pnl.methodology : "CoinGecko wallet PnL (all-time, Solana) — wallet-wide trading performance, not the cost of receiving rewards."}</p>
+          <p><strong className="text-foreground">Offset eligibility:</strong> calculated only when confirmed rewards exist, total PnL is negative, the trade-history scan is exhaustive, and the reward window reaches the wallet&apos;s earliest observed trade. Otherwise the exact reason is printed.</p>
+          <p><strong className="text-foreground">Coverage:</strong> transfers are cursor-paginated in ≤30-day windows (3-page cap per window, reported when hit); pricing capped at 250 receipts per cheque. Payout transactions do not name the generating memecoin, so per-coin PnL is not attributed without evidence.</p>
+        </CardContent>
+      </Card>
+      {result && (
+        <Card><CardHeader><CardTitle className="text-base">Known limitations for this cheque</CardTitle></CardHeader>
+          <CardContent><ul className="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-muted-foreground">{result.limitations.map((l) => <li key={l.slice(0, 48)}>{l}</li>)}</ul></CardContent></Card>
+      )}
+      <Card><CardContent className="flex gap-3 pt-5">
+        <ShieldCheck className="mt-0.5 size-5 shrink-0 text-success" />
+        <p className="text-sm leading-relaxed text-muted-foreground"><strong className="text-foreground">Privacy &amp; security.</strong> Wallet connection is read-only: no seed phrase, private key, signature request, or transaction approval. API keys live only on the server. Price &amp; PnL data provided by <a className="underline underline-offset-2" href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">CoinGecko API</a>.</p>
+      </CardContent></Card>
+    </div>
+  );
+
+  return (
+    <SidebarProvider>
+      <Sidebar collapsible="icon">
+        <SidebarHeader>
+          <Link href="/" className="px-2 py-1"><Wordmark /></Link>
+        </SidebarHeader>
+        <SidebarContent>
+          {NAV.map((g) => (
+            <SidebarGroup key={g.group}>
+              <SidebarGroupLabel>{g.group}</SidebarGroupLabel>
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  {g.items.map((item) => (
+                    <SidebarMenuItem key={item.view}>
+                      <SidebarMenuButton isActive={view === item.view} onClick={() => setView(item.view)} tooltip={item.label}>
+                        <item.icon /> <span>{item.label}</span>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  ))}
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+          ))}
+        </SidebarContent>
+        <SidebarFooter>
+          <div className="rounded-md border border-sidebar-border px-3 py-2.5 text-xs text-muted-foreground">
+            {connected
+              ? <span className="font-mono text-foreground">{shortenAddress(connected)}</span>
+              : result
+                ? <span className="font-mono text-foreground">{shortenAddress(result.wallet)}</span>
+                : "No wallet connected"}
+            <div className="mt-1">{connected ? "Wallet connected (read-only)" : "Paste an address to analyze"}</div>
+          </div>
+        </SidebarFooter>
+      </Sidebar>
+
+      <SidebarInset className="min-w-0">
+        <header className="flex h-16 shrink-0 items-center gap-2 border-b border-border px-4">
+          <SidebarTrigger className="-ml-1" />
+          <Separator orientation="vertical" className="mr-1 h-4" />
+          <Breadcrumb>
+            <BreadcrumbList>
+              <BreadcrumbItem className="hidden sm:block"><BreadcrumbLink href="/">Dividend Cheque</BreadcrumbLink></BreadcrumbItem>
+              <BreadcrumbSeparator className="hidden sm:block" />
+              <BreadcrumbItem><BreadcrumbPage>{viewLabel}</BreadcrumbPage></BreadcrumbItem>
+            </BreadcrumbList>
+          </Breadcrumb>
+          <div className="ml-auto flex items-center gap-2">
+            <Badge variant="outline" className="hidden lg:inline-flex">Solana Mainnet</Badge>
+            <Badge variant="secondary" className="hidden xl:inline-flex">{connected ? shortenAddress(connected) : "Not connected"}</Badge>
+            <ThemeToggle />
+            {!connected && <Button size="sm" onClick={() => void connectWallet("phantom")}><Wallet className="size-4" /> Connect wallet</Button>}
+          </div>
+        </header>
+
+        <main className="flex-1 min-w-0 space-y-6 p-4 sm:p-6">
+          {view === "overview" && (
+            <>
+              {walletPanel}
+              {emptyState}
+              {loading && <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"><Skeleton className="h-28" /><Skeleton className="h-28" /><Skeleton className="h-28" /><Skeleton className="h-28" /></div>}
+              {result && !loading && (
+                <>
+                  <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                    <span className="font-mono font-medium text-foreground">{shortenAddress(result.wallet)}</span>
+                    <Badge variant="outline">Solana Mainnet</Badge>
+                    <span>Last analyzed {fmtDate(result.generatedAt)}</span>
+                    <Button variant="ghost" size="sm" onClick={() => void analyze(result.wallet, days)}><RefreshCw className="size-3.5" /> Re-analyze</Button>
+                  </div>
+                  {summaryCards}
+                  <PayoutChart rows={result.confirmed} />
+                  <section aria-label="Reward cheque">
+                    <h2 className="mb-3 font-serif text-2xl font-bold">Your reward cheque</h2>
+                    <RewardCheque result={result} shareUrl={shareUrl} />
+                  </section>
+                  {pnlPanel}
+                </>
+              )}
+            </>
+          )}
+
+          {view === "cheque" && (result ? (
+            <div className="space-y-6">
+              <div>
+                <h1 className="font-serif text-3xl font-bold">Reward cheque</h1>
+                <p className="mt-1 text-sm text-muted-foreground">{shortenAddress(result.wallet)} · {result.totals.confirmedCount} confirmed payout(s) · valued at receipt</p>
+              </div>
+              <RewardCheque result={result} shareUrl={shareUrl} />
+              <Card><CardHeader><CardTitle className="text-base">Calculation sources</CardTitle></CardHeader>
+                <CardContent className="space-y-2 text-sm text-muted-foreground">
+                  <p><strong className="text-foreground">Transfers:</strong> {result.sources.transfersNote}</p>
+                  <p><strong className="text-foreground">Pricing:</strong> {result.sources.pricing}</p>
+                  <p><strong className="text-foreground">PnL:</strong> {result.pnl ? result.pnl.methodology : (result.sources.pnlReason ?? "unavailable")}</p>
+                </CardContent></Card>
+            </div>
+          ) : (<>{walletPanel}{emptyState}</>))}
+
+          {view === "history" && (result ? historyPanel : (<>{walletPanel}{emptyState}</>))}
+          {view === "methodology" && methodologyPanel}
+          {view === "about" && (
+            <Card>
+              <CardHeader><CardTitle className="font-serif text-2xl">About Dividend Cheque</CardTitle>
+                <CardDescription>Your memecoin says it pays you in Nvidia. Paste a wallet and see that cheque — minus what it cost you.</CardDescription></CardHeader>
+              <CardContent className="space-y-4 text-sm leading-relaxed text-muted-foreground">
+                <p>Dividend Cheque is a Solana wallet companion for holders of reward-bearing tokens — particularly StonkFun coins paired with tokenized stocks. It answers three questions: how much arrived as rewards, what those payouts were worth when they landed, and how trading compared.</p>
+                <p>It is not a portfolio tracker, trading terminal, or financial advice tool. Every number traces to CoinGecko wallet/price data or public Solana records, and inaccessible metrics are labelled unavailable rather than invented.</p>
+                <Separator />
+                <p className="flex items-start gap-2"><Landmark className="mt-0.5 size-4 shrink-0 text-chart-2" /> Price &amp; PnL data provided by <a className="underline underline-offset-2" href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">CoinGecko API</a>. Reward-mechanism wallet tracing references Bitquery Research (Sep 2026).</p>
+                <p className="flex items-start gap-2"><Scale className="mt-0.5 size-4 shrink-0 text-chart-2" /> Informational receipt only — not financial advice, not an audited profit statement. Read-only: no keys, seeds, or signatures are ever requested.</p>
+                <div className="flex flex-wrap gap-2 pt-2">
+                  <Button asChild variant="outline"><a href="https://github.com/samixrd/dividend-cheque" target="_blank" rel="noreferrer">GitHub repository</a></Button>
+                  <Button asChild variant="ghost" onClick={() => setView("methodology")}><a href="#methodology" onClick={(e) => { e.preventDefault(); setView("methodology"); }}>Read the methodology</a></Button>
+                </div>
+              </CardContent>
+              <CardFooter className="text-xs text-muted-foreground">Built for Long Tail — CoinGecko API × Solana Hackathon 2026 (Consumer Apps).</CardFooter>
+            </Card>
+          )}
+        </main>
+      </SidebarInset>
+    </SidebarProvider>
+  );
+}
