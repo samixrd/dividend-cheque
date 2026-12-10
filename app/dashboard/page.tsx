@@ -466,7 +466,7 @@ export default function DashboardPage() {
       </Sidebar>
 
       <SidebarInset className="min-w-0">
-        <header className="flex h-16 shrink-0 items-center gap-2 border-b border-border px-4">
+        <header className="flex h-16 shrink-0 items-center gap-2 border-b border-border px-3 sm:px-4">
           <SidebarTrigger className="-ml-1" />
           <Separator orientation="vertical" className="mr-1 h-4" />
           <Breadcrumb>
@@ -480,7 +480,7 @@ export default function DashboardPage() {
             <Badge variant="outline" className="hidden lg:inline-flex">Solana Mainnet</Badge>
             <Badge variant="secondary" className="hidden xl:inline-flex">{connected ? shortenAddress(connected) : "Not connected"}</Badge>
             <ThemeToggle />
-            {!connected && <Button size="sm" onClick={() => void connectWallet("phantom")}><Wallet className="size-4" /> Connect wallet</Button>}
+            {!connected && <Button size="sm" onClick={() => void connectWallet("phantom")} aria-label="Connect wallet"><Wallet className="size-4" /> <span className="hidden min-[430px]:inline">Connect wallet</span></Button>}
           </div>
         </header>
 

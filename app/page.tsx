@@ -115,8 +115,8 @@ function Landing() {
 
       {/* ---------- Hero ---------- */}
       <section className="mx-auto w-full max-w-[1320px] px-6 pb-20 pt-14 sm:px-10 lg:px-16 lg:pb-28 lg:pt-24">
-        <div className="grid items-center gap-14 lg:grid-cols-12 lg:gap-10">
-          <div className="lg:col-span-5">
+        <div className="grid items-center gap-14 xl:grid-cols-12 xl:gap-10">
+          <div className="xl:col-span-5">
             <p className="font-mono text-[11px] font-medium tracking-[0.28em] text-[#a78b58]">REWARD ACCOUNTING FOR SOLANA</p>
             <h1 className="mt-6 font-serif text-[clamp(2.75rem,6.5vw,5.75rem)] leading-[0.98] tracking-[-0.01em]">
               Rewards received.
@@ -140,7 +140,7 @@ function Landing() {
               <li className="flex items-center gap-2.5"><History className="size-4 shrink-0 text-[#a78b58]" /> Every receipt priced at arrival time with CoinGecko data</li>
             </ul>
           </div>
-          <div className="lg:col-span-7 lg:pl-6">
+          <div className="mx-auto w-full max-w-[780px] xl:col-span-7 xl:mx-0 xl:max-w-none xl:pl-6">
             <StatementCheque />
           </div>
         </div>
@@ -204,8 +204,8 @@ function Landing() {
               <p className="text-sm font-semibold">Payout history</p>
               <span className="font-mono text-[10px] tracking-[0.14em] text-muted-foreground">EXAMPLE · DEMO WALLET</span>
             </div>
-            <div className="grid grid-cols-[86px_1fr_auto_auto] gap-3 border-b border-border px-5 py-2.5 font-mono text-[10px] tracking-[0.12em] text-muted-foreground">
-              <span>DATE</span><span>ASSET</span><span className="text-right">QUANTITY</span><span className="text-right">AT RECEIPT</span>
+            <div className="grid grid-cols-[82px_1fr_auto] gap-3 border-b border-border px-4 py-2.5 font-mono text-[10px] tracking-[0.12em] text-muted-foreground sm:grid-cols-[86px_1fr_auto_auto] sm:px-5">
+              <span>DATE</span><span>ASSET</span><span className="hidden text-right sm:block">QUANTITY</span><span className="text-right">AT RECEIPT</span>
             </div>
             {[
               ["09 Dec 2026", "NVDAx", "3.01247013", "$388.65"],
@@ -213,10 +213,10 @@ function Landing() {
               ["09 Dec 2026", "NVDAx", "0.22337682", "$29.45"],
               ["09 Dec 2026", "GOOGLx", "0.00634930", "$1.80"],
             ].map(([d, a, q, v]) => (
-              <div key={d + q} className="grid grid-cols-[86px_1fr_auto_auto] items-baseline gap-3 border-b border-border/70 px-5 py-3 text-sm last:border-b-0">
+              <div key={d + q} className="grid grid-cols-[82px_1fr_auto] items-baseline gap-3 border-b border-border/70 px-4 py-3 text-sm last:border-b-0 sm:grid-cols-[86px_1fr_auto_auto] sm:px-5">
                 <span className="font-mono text-xs text-muted-foreground">{d}</span>
                 <span className="font-semibold">{a}</span>
-                <span className="font-mono">{q}</span>
+                <span className="hidden font-mono sm:block">{q}</span>
                 <span className="font-mono font-semibold">{v}</span>
               </div>
             ))}
