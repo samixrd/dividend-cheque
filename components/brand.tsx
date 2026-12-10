@@ -16,7 +16,7 @@ export function Wordmark({ className }: { className?: string }) {
   return (
     <span className={cn("inline-flex items-center gap-2.5", className)}>
       <BrandMark />
-      <span className="font-serif text-xl font-bold tracking-tight text-foreground">Dividend Cheque</span>
+      <span className="font-serif text-[22px] leading-none tracking-tight text-foreground">Dividend Cheque</span>
     </span>
   );
 }

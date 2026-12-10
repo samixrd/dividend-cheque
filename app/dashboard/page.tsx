@@ -261,20 +261,18 @@ export default function DashboardPage() {
   );
 
   const summaryCards = result && (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-2 xl:grid-cols-4" role="group" aria-label="Reward summary">
       {[
         { label: "Historical rewards received", value: formatUsd(result.totals.confirmedHistoricalUsd), note: "Confirmed payouts at receipt-time prices" },
         { label: "Current estimated value", value: formatUsd(result.totals.confirmedCurrentUsd), note: "Same confirmed payouts at today's price" },
         { label: "Confirmed payouts", value: String(result.totals.confirmedCount), note: result.totals.unpricedConfirmedCount > 0 ? `${result.totals.unpricedConfirmedCount} unpriced (excluded)` : "All priced where a price exists" },
         { label: "Potential / unclassified", value: `${result.potential.length} / ${result.unclassified.length}`, note: "Kept separate — never in the headline" },
       ].map((c) => (
-        <Card key={c.label} className="shadow-none">
-          <CardHeader className="pb-2">
-            <CardDescription className="text-xs font-medium uppercase tracking-wide">{c.label}</CardDescription>
-            <CardTitle className="font-mono text-2xl">{c.value}</CardTitle>
-          </CardHeader>
-          <CardContent><p className="text-xs text-muted-foreground">{c.note}</p></CardContent>
-        </Card>
+        <div key={c.label} className="bg-card px-5 py-4">
+          <p className="font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">{c.label}</p>
+          <p className="mt-2 font-mono text-[26px] font-semibold leading-none tracking-tight">{c.value}</p>
+          <p className="mt-2 text-xs text-muted-foreground">{c.note}</p>
+        </div>
       ))}
     </div>
   );
@@ -293,15 +291,15 @@ export default function DashboardPage() {
       <CardContent className="space-y-5">
         {pnl && pnlTotal !== null ? (
           <>
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid gap-x-10 sm:grid-cols-3">
               {[
                 { l: "Realized PnL (all-time)", v: pnl.totalRealizedUsd },
                 { l: "Unrealized PnL (all-time)", v: pnl.totalUnrealizedUsd },
                 { l: "Total (realized + unrealized)", v: pnlTotal },
               ].map((x) => (
-                <div key={x.l} className="rounded-md border border-border bg-background px-4 py-3">
+                <div key={x.l} className="flex items-baseline justify-between gap-3 border-b border-border py-3 sm:block sm:border-b-0 sm:py-0">
                   <p className="text-xs text-muted-foreground">{x.l}</p>
-                  <p className={cn("mt-1 font-mono text-lg font-semibold", x.v < 0 ? "text-destructive" : "text-success")}>{formatUsd(x.v)}</p>
+                  <p className={cn("font-mono text-[22px] font-semibold tracking-tight sm:mt-1.5", x.v < 0 ? "text-destructive" : "text-success")}>{formatUsd(x.v)}</p>
                 </div>
               ))}
             </div>
@@ -361,7 +359,7 @@ export default function DashboardPage() {
           </div>
         </div>
         <div className="overflow-x-auto">
-          <Table>
+          <Table className="text-[13px]">
             <TableHeader>
               <TableRow>
                 <TableHead>Date</TableHead><TableHead>Asset</TableHead><TableHead className="text-right">Quantity</TableHead>
@@ -372,7 +370,7 @@ export default function DashboardPage() {
             <TableBody>
               {pageRows.map((t) => (
                 <TableRow key={t.id}>
-                  <TableCell className="whitespace-nowrap">{fmtDate(t.timestamp)}</TableCell>
+                  <TableCell className="whitespace-nowrap font-mono text-xs">{fmtDate(t.timestamp)}</TableCell>
                   <TableCell className="font-medium">{t.symbol}</TableCell>
                   <TableCell className="text-right font-mono">{formatAmount(t.amount)}</TableCell>
                   <TableCell className="text-right font-mono">{t.valueUsdAtReceipt !== null ? formatUsd(t.valueUsdAtReceipt) : "—"}</TableCell>

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-10T13:59:45.830Z",
+  "generatedAt": "2026-12-10T14:20:36.731Z",
   "hasKey": true,
   "checks": [
     {
@@ -35,12 +35,12 @@
     {
       "name": "GET /onchain/wallets/{demo}/pnl?networks=solana",
       "ok": true,
-      "detail": "realized=103857.20196564161 unrealized=-28068.007565826807 tokens=333"
+      "detail": "realized=103857.20196564164 unrealized=-28067.84028407086 tokens=333"
     },
     {
       "name": "GET /onchain/wallets/{demo}/balances?networks=solana",
       "ok": true,
-      "detail": "total_value_usd=4573.75069906357"
+      "detail": "total_value_usd=4582.95834040809"
     },
     {
       "name": "Public (no-key) wallet PnL correctly rejects",
@@ -50,32 +50,18 @@
     {
       "name": "Public current price works without key",
       "ok": true,
-      "detail": "NVDAx $132.04"
+      "detail": "NVDAx $131.31"
     }
   ],
   "sampleIncoming": [
     {
-      "block_number": 479824902,
-      "tx_hash": "2YhLeykox5zJe48iyYdpT6h9qRURj91w6gB94iDefvRkbMXWYqL2tWMtjV9edHX6o6RLLM6UGZkpsoihstboAFSW",
-      "direction": "in",
-      "token_address": "cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij",
-      "amount_raw": "1163",
-      "amount": "0.00001163",
-      "block_timestamp": "2026-12-10T13:58:56Z",
-      "from_address": "FJ9dJxcZCsRaMiueP6im1xBh7yVANsoYJ6SDG5eS4smq",
-      "to_address": "4EjLEerv4zEuKbZ4DXoCN7bnxWhqLNvUVoz89DX5FfP5",
-      "name": "Coinbase Wrapped BTC",
-      "symbol": "cbBTC",
-      "decimals": 8
-    },
-    {
-      "block_number": 479823695,
-      "tx_hash": "5PhAwh2FeR5txHimNzPjgG9cbtACp4fe7ZMezZqUQYCpCqC18RBQ26nv9KAVpNvtZDxfqnCxAyTtsRT18NmCkFLa",
+      "block_number": 479830170,
+      "tx_hash": "Bm4qWNr6kAnYXb3cUtUGxrAmTiWq19zwQMS4C9ABnfDwiZJxC1K35SHQNgwNVo75UZLhsHvV6gzNDYvk3Pthpvu",
       "direction": "in",
       "token_address": "Xs3oZwbHvqis4NYcf4YKWmEia2eC84wSiVrcYcTqpH8",
-      "amount_raw": "7789809",
-      "amount": "0.07789809",
-      "block_timestamp": "2026-12-10T13:54:38Z",
+      "amount_raw": "6430365",
+      "amount": "0.06430365",
+      "block_timestamp": "2026-12-10T14:17:46Z",
       "from_address": "5KXDF6QnqhBj72hDtJNkkpFaQVUfbFXNybMsp3DiK6tD",
       "to_address": "4EjLEerv4zEuKbZ4DXoCN7bnxWhqLNvUVoz89DX5FfP5",
       "name": "SpaceX xStock",
@@ -83,46 +69,60 @@
       "decimals": 8
     },
     {
-      "block_number": 479823315,
-      "tx_hash": "231CJMMwoejfTQN2jhAVCPrp1mhWP6vsATDMdsXbmy2fDr6vUKjXbQrFbuSzxAEsxsM52ru2T2ehEFJ1ZmSt8Xkq",
+      "block_number": 479829861,
+      "tx_hash": "ju966WH4a6VveyFLRKQ2uvNbUkeuCk1v5uzF3aNbV5YAgArKbKLHUF1HqVQ9QZFJAu5fcDwNB9Zz83TgTb6yhh5",
       "direction": "in",
-      "token_address": "cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij",
-      "amount_raw": "2785",
-      "amount": "0.00002785",
-      "block_timestamp": "2026-12-10T13:53:16Z",
+      "token_address": "SKHYhSjuRWHgikq8eRKbtBbpABgJSkd7ytQV14i9EQ3",
+      "amount_raw": "13113",
+      "amount": "0.013113",
+      "block_timestamp": "2026-12-10T14:16:40Z",
       "from_address": "5KXDF6QnqhBj72hDtJNkkpFaQVUfbFXNybMsp3DiK6tD",
       "to_address": "4EjLEerv4zEuKbZ4DXoCN7bnxWhqLNvUVoz89DX5FfP5",
-      "name": "Coinbase Wrapped BTC",
-      "symbol": "cbBTC",
-      "decimals": 8
-    },
-    {
-      "block_number": 479823237,
-      "tx_hash": "268DvPLusPtfJn8PXctRiqDNzcDeLdtNdhPpXh5eVmH5je8PfAstvHmeiGw883Zrpm5cTrgX73rGPeoNEURvWVTb",
-      "direction": "in",
-      "token_address": "HzwqbKZw8HxMN6bF2yFZNrht3c2iXXzpKcFu7uBEDKtr",
-      "amount_raw": "1164224",
-      "amount": "1.164224",
-      "block_timestamp": "2026-12-10T13:52:59Z",
-      "from_address": "5KXDF6QnqhBj72hDtJNkkpFaQVUfbFXNybMsp3DiK6tD",
-      "to_address": "4EjLEerv4zEuKbZ4DXoCN7bnxWhqLNvUVoz89DX5FfP5",
-      "name": "EURC",
-      "symbol": "EURC",
+      "name": "SK Hynix - Backpack Securities",
+      "symbol": "SKHY",
       "decimals": 6
     },
     {
-      "block_number": 479823221,
-      "tx_hash": "5EeXb8RaqYwQsCfspFWWjkesec3xtdvoNWKpBki3k4MGBZciftwmPBZVJYQTctLSz6VoiiExLimryCMqUKBuPwir",
+      "block_number": 479828572,
+      "tx_hash": "jq279Kic25NuAusKjmNub9fNpF9neWJhZ7gn9fUCC5vvUKdUBY2d9v7QeUkUc2wEh2gZENobBa54aqPPPQ5KSaW",
       "direction": "in",
       "token_address": "cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij",
-      "amount_raw": "1597",
-      "amount": "0.00001597",
-      "block_timestamp": "2026-12-10T13:52:55Z",
-      "from_address": "FJ9dJxcZCsRaMiueP6im1xBh7yVANsoYJ6SDG5eS4smq",
+      "amount_raw": "277",
+      "amount": "0.00000277",
+      "block_timestamp": "2026-12-10T14:12:02Z",
+      "from_address": "Fr2bMDo3eyrCkAsMJUKnRABkrrkN61nRbDgmfHWP4G3i",
       "to_address": "4EjLEerv4zEuKbZ4DXoCN7bnxWhqLNvUVoz89DX5FfP5",
       "name": "Coinbase Wrapped BTC",
       "symbol": "cbBTC",
       "decimals": 8
+    },
+    {
+      "block_number": 479827344,
+      "tx_hash": "2oa8CGuqQspTC6Jmp1BKTCqrL66MrrJqcJMgsuVNgV9BDDLAgtpTC6uB37qAcCNE7tn33RTpJ3Rv36j3PKRPTCjB",
+      "direction": "in",
+      "token_address": "FgLfLhT3QoPWynZ53L3KUUsPhspWbdPUfMtmPfezXci6",
+      "amount_raw": "11026655",
+      "amount": "11.026655",
+      "block_timestamp": "2026-12-10T14:07:38Z",
+      "from_address": "5KXDF6QnqhBj72hDtJNkkpFaQVUfbFXNybMsp3DiK6tD",
+      "to_address": "4EjLEerv4zEuKbZ4DXoCN7bnxWhqLNvUVoz89DX5FfP5",
+      "name": "xZEC",
+      "symbol": "xZEC",
+      "decimals": 6
+    },
+    {
+      "block_number": 479826509,
+      "tx_hash": "47kfU9osbeYSM3JRqn22VScxQdiqE1EaX3dynJJPrTtQWDrzRHRwPf7NXVSqNAMfd3eqE5m1MqnwdzvGteyU5DnR",
+      "direction": "in",
+      "token_address": "WULFeyfrj1VJKD9HhRTcW8R4g5HefUA11HDEdBv2WxD",
+      "amount_raw": "164849",
+      "amount": "0.164849",
+      "block_timestamp": "2026-12-10T14:04:39Z",
+      "from_address": "5KXDF6QnqhBj72hDtJNkkpFaQVUfbFXNybMsp3DiK6tD",
+      "to_address": "4EjLEerv4zEuKbZ4DXoCN7bnxWhqLNvUVoz89DX5FfP5",
+      "name": "TeraWulf - Backpack Securities",
+      "symbol": "WULF",
+      "decimals": 6
     }
   ],
   "distributorNvdaXPayoutsToDemo": [
@@ -302,8 +302,8 @@
     }
   ],
   "demoPnl": {
-    "total_realized_pnl_usd": "103857.20196564161",
-    "total_unrealized_pnl_usd": "-28068.007565826807",
+    "total_realized_pnl_usd": "103857.20196564164",
+    "total_unrealized_pnl_usd": "-28067.84028407086",
     "total_tokens": 333,
     "topTokenStats": [
       {

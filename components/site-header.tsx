@@ -10,8 +10,8 @@ import { ThemeToggle } from "@/components/theme-toggle";
 
 const LINKS = [
   { label: "How it works", href: "#how-it-works" },
-  { label: "Features", href: "#features" },
-  { label: "Methodology", href: "#methodology" },
+  { label: "Valuation", href: "#valuation" },
+  { label: "Classification", href: "#classification" },
   { label: "FAQ", href: "#faq" },
 ];
 

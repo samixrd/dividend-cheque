@@ -1,10 +1,10 @@
 /* Paper cheque styles — intentionally theme-independent (paper is always light). */
 .cheque {
-  --paper: #fffdf6;
-  --ink-cheque: #14213d;
-  --cheque-rule: #d8cfba;
-  --cheque-line: #e4dcc8;
-  --cheque-gold: #b9975b;
+  --paper: #fffef9;
+  --ink-cheque: #182333;
+  --cheque-rule: #e4e0d7;
+  --cheque-line: #ece7db;
+  --cheque-gold: #a78b58;
   --cheque-stamp: #9b2c2c;
   position: relative; display: flex; background: var(--paper); color: #2b2b28;
   border: 1px solid #cbbfa2; border-radius: 4px;
@@ -17,11 +17,11 @@
   background: #faf5e9; display: flex; flex-direction: column; gap: 10px;
 }
 .cheque-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; }
-.payee-org { font-family: "Fraunces", Georgia, serif; font-size: 26px; color: var(--ink-cheque); }
+.payee-org { font-family: "Instrument Serif", Georgia, serif; font-size: 26px; color: var(--ink-cheque); }
 .cheque-no { font-size: 12px; color: #6f6a5f; letter-spacing: .08em; }
 .headline-label { margin-top: 20px; font-size: 11px; letter-spacing: .28em; text-transform: uppercase; color: var(--cheque-gold); font-weight: 600; }
 .headline-amount {
-  font-family: "Fraunces", Georgia, serif; font-weight: 700; color: var(--ink-cheque);
+  font-family: "Instrument Serif", Georgia, serif; font-weight: 400; color: var(--ink-cheque);
   font-size: clamp(34px, 6vw, 56px); line-height: 1.05; margin: 6px 0 2px; word-break: break-word;
 }
 .headline-amount .caret { display: inline-block; width: .55ch; color: var(--cheque-gold); }
@@ -35,7 +35,7 @@
   text-transform: uppercase; opacity: .85; pointer-events: none; background: rgba(255,253,246,.55); z-index: 2;
 }
 .stub-wallet { font-family: "IBM Plex Mono", monospace; font-size: 13px; color: var(--ink-cheque); word-break: break-all; }
-.cheque-stub .big { font-family: "Fraunces", Georgia, serif; font-size: 26px; color: var(--ink-cheque); line-height: 1.1; }
+.cheque-stub .big { font-family: "Instrument Serif", Georgia, serif; font-size: 26px; color: var(--ink-cheque); line-height: 1.1; }
 .cheque .perf { border-top: 1px dashed #c4b691; margin-top: auto; padding-top: 10px; }
 .table-scroll { overflow-x: auto; max-width: 100%; }
 @media (max-width: 900px) {
