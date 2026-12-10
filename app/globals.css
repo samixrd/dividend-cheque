@@ -136,3 +136,21 @@
     *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
   }
 }
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #statement-doc, #statement-doc * {
+    visibility: visible;
+  }
+  #statement-doc {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    box-shadow: none !important;
+  }
+  @page {
+    margin: 14mm;
+  }
+}

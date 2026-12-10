@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-10T15:37:14.116Z",
+  "generatedAt": "2026-12-10T16:23:18.602Z",
   "hasKey": true,
   "checks": [
     {
@@ -35,12 +35,12 @@
     {
       "name": "GET /onchain/wallets/{demo}/pnl?networks=solana",
       "ok": true,
-      "detail": "realized=103857.20196564161 unrealized=-28126.430727208422 tokens=333"
+      "detail": "realized=103857.20196564161 unrealized=-28046.043656634567 tokens=333"
     },
     {
       "name": "GET /onchain/wallets/{demo}/balances?networks=solana",
       "ok": true,
-      "detail": "total_value_usd=4656.85705605468"
+      "detail": "total_value_usd=4781.46316007195"
     },
     {
       "name": "Public (no-key) wallet PnL correctly rejects",
@@ -50,78 +50,78 @@
     {
       "name": "Public current price works without key",
       "ok": true,
-      "detail": "NVDAx $127.58"
+      "detail": "NVDAx $127.92"
     }
   ],
   "sampleIncoming": [
     {
-      "block_number": 479852166,
-      "tx_hash": "ytNoHng1zP2vhnEqYdUYPzob3VqpCAXv4J4URYxyj6H4mpcQjaQRahqd3CNof6rGt97GYmbhGuskws6syUTfmwh",
+      "block_number": 479865207,
+      "tx_hash": "dKtyCCsTKbnAmb9Q5kwGGk9FL9dQ9tqpFErwgaM14MSbMe5Wb1DH6xyA7kauyczzFK5mRs97TUDejdBmiicRPPh",
       "direction": "in",
-      "token_address": "AMC1qwR9KhiyrQBRPrxnfo4JfMeMZqEBvt5tgTytNNoc",
-      "amount_raw": "338279",
-      "amount": "0.338279",
-      "block_timestamp": "2026-12-10T15:36:11Z",
+      "token_address": "Xs3oZwbHvqis4NYcf4YKWmEia2eC84wSiVrcYcTqpH8",
+      "amount_raw": "6362890",
+      "amount": "0.0636289",
+      "block_timestamp": "2026-12-10T16:22:41Z",
       "from_address": "5KXDF6QnqhBj72hDtJNkkpFaQVUfbFXNybMsp3DiK6tD",
       "to_address": "4EjLEerv4zEuKbZ4DXoCN7bnxWhqLNvUVoz89DX5FfP5",
-      "name": "AMC Entertainment - Backpack Securities",
-      "symbol": "AMC",
+      "name": "SpaceX xStock",
+      "symbol": "SPCXx",
+      "decimals": 8
+    },
+    {
+      "block_number": 479865203,
+      "tx_hash": "yGPP1f1qWGLtR52EnHQXuVmBuurv4fy9vopZWe532aWAMexZekM7n5aSZ9Ejt8EH6R8TdULwGBzBczTTPRceako",
+      "direction": "in",
+      "token_address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+      "amount_raw": "23954208550",
+      "amount": "23.95420855",
+      "block_timestamp": "2026-12-10T16:22:40Z",
+      "from_address": "5KXDF6QnqhBj72hDtJNkkpFaQVUfbFXNybMsp3DiK6tD",
+      "to_address": "4EjLEerv4zEuKbZ4DXoCN7bnxWhqLNvUVoz89DX5FfP5",
+      "name": "STONK",
+      "symbol": "STONK",
+      "decimals": 9
+    },
+    {
+      "block_number": 479865035,
+      "tx_hash": "K83E16dzKAzmfXJjajUtskTe1RtLekPT9RuzmSUBTh4RvdM3ZQ5Ld9S4L4rDG2FWaR3ajVSsCnwZBpoS6hVEHdN",
+      "direction": "in",
+      "token_address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+      "amount_raw": "83789262915",
+      "amount": "83.789262915",
+      "block_timestamp": "2026-12-10T16:22:04Z",
+      "from_address": "5KXDF6QnqhBj72hDtJNkkpFaQVUfbFXNybMsp3DiK6tD",
+      "to_address": "4EjLEerv4zEuKbZ4DXoCN7bnxWhqLNvUVoz89DX5FfP5",
+      "name": "STONK",
+      "symbol": "STONK",
+      "decimals": 9
+    },
+    {
+      "block_number": 479865022,
+      "tx_hash": "YRwpww9yCeoTzFFn91sALPtu4A6bCA9j8QjRyCRHaYneB14QAoPkgivFNhHcoMmBjAN9vkFdYSfofC2QVP15Ms9",
+      "direction": "in",
+      "token_address": "BAHxmmtqdoet3qLAeCTxc1wPeSdjBtBmu51iceRhizod",
+      "amount_raw": "548361205152",
+      "amount": "548361.205152",
+      "block_timestamp": "2026-12-10T16:22:01Z",
+      "from_address": "5KXDF6QnqhBj72hDtJNkkpFaQVUfbFXNybMsp3DiK6tD",
+      "to_address": "4EjLEerv4zEuKbZ4DXoCN7bnxWhqLNvUVoz89DX5FfP5",
+      "name": "STONKE",
+      "symbol": "STONKE",
       "decimals": 6
     },
     {
-      "block_number": 479852116,
-      "tx_hash": "2MgndZZzqsNL1nkstWvvgWWs6KGLmkXedDtCFH3y78A2rDuzwkUiKbEzV1H4MBE1A3UjsKcN75DiTkRwLvfDYPNR",
+      "block_number": 479864924,
+      "tx_hash": "3GY2rerNF4CZL6Y1dzHEMygNcp3aLpSDVB9eXurYM1gYtCvwsderaftgfBwWwN8Z5y4UcDefTUWT6ScNt3eXudps",
       "direction": "in",
-      "token_address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
-      "amount_raw": "17085246129",
-      "amount": "17.085246129",
-      "block_timestamp": "2026-12-10T15:36:01Z",
-      "from_address": "3GYPy3TtmM6qJ1VkwVNAZAnfuQzRV2uCHR4ysbn57Sh1",
-      "to_address": "4EjLEerv4zEuKbZ4DXoCN7bnxWhqLNvUVoz89DX5FfP5",
-      "name": "STONK",
-      "symbol": "STONK",
-      "decimals": 9
-    },
-    {
-      "block_number": 479852116,
-      "tx_hash": "3gYoCoggFfpkzWEEr3rZ22dktAqjg6dHsBakn5Ndri6YnsGbZfoi3kDNvv1c2NDDZM36XeFhzJUdJusPtyUZC9uE",
-      "direction": "in",
-      "token_address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
-      "amount_raw": "19086804843",
-      "amount": "19.086804843",
-      "block_timestamp": "2026-12-10T15:36:01Z",
-      "from_address": "3GYPy3TtmM6qJ1VkwVNAZAnfuQzRV2uCHR4ysbn57Sh1",
-      "to_address": "4EjLEerv4zEuKbZ4DXoCN7bnxWhqLNvUVoz89DX5FfP5",
-      "name": "STONK",
-      "symbol": "STONK",
-      "decimals": 9
-    },
-    {
-      "block_number": 479852116,
-      "tx_hash": "3c3zmRiWAmXwXhW7U7a9pZBTz2gEVaCepaFdC2JE2nGsRVxbVZp7ZUiFLsYYkm2XfgbimEB8AHjTG98dLt9fZ87L",
-      "direction": "in",
-      "token_address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
-      "amount_raw": "2142904739",
-      "amount": "2.142904739",
-      "block_timestamp": "2026-12-10T15:36:01Z",
-      "from_address": "F85KFFGC9gbcg9Y5XKTufbx4HjWMAjmmXJGStfYNSRb9",
-      "to_address": "4EjLEerv4zEuKbZ4DXoCN7bnxWhqLNvUVoz89DX5FfP5",
-      "name": "STONK",
-      "symbol": "STONK",
-      "decimals": 9
-    },
-    {
-      "block_number": 479851731,
-      "tx_hash": "2w7VBHiR1dAsJLZj5eX6Smh4HuCboeyVfRCyBqjrV611nnzkPkRayQNuikytgnKm2hZzwAaexYmyobHvBKtsg5XD",
-      "direction": "in",
-      "token_address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
-      "amount_raw": "23813787474",
-      "amount": "23.813787474",
-      "block_timestamp": "2026-12-10T15:34:39Z",
+      "token_address": "BdpN5F9DQwm3rFbzT3xJiCLeUbjQHUphLCKEKfYPtnaK",
+      "amount_raw": "43477155264",
+      "amount": "43.477155264",
+      "block_timestamp": "2026-12-10T16:21:40Z",
       "from_address": "5KXDF6QnqhBj72hDtJNkkpFaQVUfbFXNybMsp3DiK6tD",
       "to_address": "4EjLEerv4zEuKbZ4DXoCN7bnxWhqLNvUVoz89DX5FfP5",
-      "name": "STONK",
-      "symbol": "STONK",
+      "name": "ZetaChain",
+      "symbol": "ZETA",
       "decimals": 9
     }
   ],
@@ -303,7 +303,7 @@
   ],
   "demoPnl": {
     "total_realized_pnl_usd": "103857.20196564161",
-    "total_unrealized_pnl_usd": "-28126.430727208422",
+    "total_unrealized_pnl_usd": "-28046.043656634567",
     "total_tokens": 333,
     "topTokenStats": [
       {

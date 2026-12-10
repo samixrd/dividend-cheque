@@ -29,6 +29,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Wordmark } from "@/components/brand";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { RewardCheque } from "@/components/reward-cheque";
+import { RewardStatementButton } from "@/components/reward-statement";
 import type { ChequeResult, ValuedTransfer } from "@/lib/types";
 import { DEMO_WALLET, DISTRIBUTOR_EVIDENCE } from "@/lib/registry";
 import { classificationReason } from "@/lib/classify";
@@ -557,6 +558,10 @@ export default function DashboardPage() {
                     <p className="sm:col-span-2 xl:col-span-4">Native SOL transfers are excluded by the CoinGecko transfers endpoint; token (SPL/Token-2022) transfers only. This window is not lifetime wallet history — widen the history window for older records, subject to pagination caps noted in Methodology.</p>
                   </div>
                   {summaryCards}
+                  <div className="flex flex-wrap items-center gap-3">
+                    <RewardStatementButton result={result} />
+                    <p className="text-xs text-muted-foreground">Portable, auditable statement (PDF via print · CSV · JSON) from the records above. Data by CoinGecko API.</p>
+                  </div>
                   <PayoutChart rows={result.confirmed} />
                   <section aria-label="Reward cheque">
                     <h2 className="mb-3 font-serif text-2xl font-bold">Your reward cheque</h2>

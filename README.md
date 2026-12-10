@@ -128,6 +128,46 @@ proves payout origin; lineage evidence is the StonkFun ledger + Solana mint stat
 Demonstrate it: analyze wallet `4eCzkfXvwr5FitCbKtsnnaZx3X1HyXeeQoLj3TXG6WLA`, open Payout History →
 Details on the NVDAx row → “Reward lineage: Verified source” (NVDGE) with evidence links.
 
+## Reward Stream
+
+For a payout with **Verified** lineage, the payout detail sheet can load the generating token's
+protocol-wide distribution snapshot from StonkFun's official API (server-side, 60s cache):
+
+- `GET /api/v2/tokens/{mint}/rewards` — lifetime distributed (raw + token amount), payout count,
+  unique wallets paid, last payout time. Quote-asset and own-token (`base`) sections reported separately.
+- `GET /api/v2/tokens/{mint}/rewards/pending` — **undistributed** (in pot, not yet allocated),
+  **queued** (allocated, funding not landed), **in-flight** (in distribution wallet), **stranded**
+  (undeliverable, awaiting admin). Per official docs, owed = undistributed+queued+in-flight;
+  stranded is excluded. Stages are shown separately using those exact meanings.
+- `GET /api/v2/tokens/{mint}/rewards/payouts` — recent distribution rows (signature, holder, amount, time).
+
+Semantics that matter: this is a **snapshot** (`generatedAt` shown), not monitoring. Amounts are
+**protocol-wide** — they are not the connected wallet's balance or entitlement, and are never added to
+personal totals. Explicit `"0"` renders as 0; absent fields render as *Unavailable* (never coerced to
+zero). CoinGecko plays no role in stream amounts; USD values elsewhere remain CoinGecko-sourced and labelled.
+
+## Evidence-Backed Reward Statement
+
+From any analyzed wallet, **Generate Reward Statement** produces a portable accounting document from
+the records already loaded (no extra payout-history requests; Reward Stream appendix snapshots are
+fetched on demand for verified generating tokens, ≤5):
+
+- **PDF** — print-ready statement via the browser print dialog (crew-paper editorial layout, repeated
+  table headers, page headers/footers via print CSS). This is the user-facing deliverable.
+- **CSV** — machine-readable itemized records (27 columns incl. classification reason, price source /
+  observation time, lineage fields, evidence links).
+- **JSON evidence manifest** — full structured statement (`dividend-cheque-reward-statement/v1`):
+  identity, coverage window vs selected period, summary, itemized records, stream appendix, methodology.
+
+The statement contains: wallet + generation/coverage timestamps, classification counts, lineage
+verified/unknown counts, historical USD totals per classification (unpriced records counted, never $0),
+per-asset subtotals (token denominations never summed together), itemized payouts with sender/recipient,
+price source + observation time, signatures and Solscan links, verified-attribution evidence list,
+protocol-wide stream appendix (separate from wallet totals), and methodology/limitations.
+It covers only **retrieved** records within the selected window and pagination caps — not claimed as
+complete lifetime history, tax advice, or a certified statement. USD figures are **Data by CoinGecko API**;
+origin evidence is the StonkFun ledger + Solana state (see Reward Lineage) — never conflated.
+
 ## Methodology & limitations (printed in-app too)
 
 - **Confirmed reward** = reward-asset mint (verified xStocks list, symbols spot-checked against
@@ -180,12 +220,20 @@ validation/           live evidence JSON (no secrets)
 
 ## Status (honest)
 
+**Core product** (pre-existing functionality): Reward Accounting, CoinGecko historical valuation,
+Confirmed/Potential/Unclassified handling, wallet PnL context with gated offset, cheque + PNG export +
+share links, methodology transparency.
+
+**New hackathon capabilities:** Reward Lineage (verified generating-token attribution),
+Reward Stream (protocol-wide distribution snapshots), Evidence-Backed Reward Statement
+(PDF via print / CSV / JSON manifest).
+
 - ✅ Working end-to-end with an Analyst key: connect/paste → CoinGecko transfers → historical
   valuation → cheque (typed headline, breakdown, stub, share link, PNG export) → PnL + gated offset.
 - ✅ Working without a key in degraded, labelled mode (RPC transfers + public pricing, PnL unavailable).
-- ⚠️ Generating-token PnL: payout txs don't identify the generating coin and CoinGecko PnL is
-  wallet-wide/all-time, so the app shows wallet PnL + reward-asset PnL rows and gates the offset —
-  it does not attribute PnL to a specific memecoin without evidence.
+- ⚠️ Generating-token PnL: CoinGecko PnL is wallet-wide/all-time, so the app shows wallet PnL +
+  reward-asset PnL rows and gates the offset — it does not attribute PnL to a specific memecoin
+  without evidence. (Lineage attribution is separate official-ledger evidence, above.)
 - ⚠️ Link-type Blink implemented and JSON-verified locally; rendering in a specific wallet's Blink
   client was not verified in-wallet.
 - Demo video & public deployment: see `SUBMISSION.md` checklist (manual steps).
