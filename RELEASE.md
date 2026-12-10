@@ -54,6 +54,14 @@ CoinGecko dashboard and update both `.env.local` and Vercel env.**
   Blink in-wallet rendering unverified; pagination/pricing caps are reported in-app.
 - **Attribution:** Price & PnL data provided by CoinGecko (shown in app footer + README).
 
+## Maturity sprint production release (10 Dec 2026, later same day)
+
+- V2 redesign + responsive calibration + maturity hardening merged `redesign` → `master` (merge commit `72c6bf1`, plus this docs addendum) and deployed to production.
+- Production deployment: `dpl_AngA5KT8zAsryXK7LqjAptTDxZEo` (Ready), canonical https://dividend-cheque.vercel.app
+- Production kill test after promotion: **17/17 PASS**; production JS bundle scan: **clean**; OG/Twitter/canonical/robots/sitemap verified live.
+- Credential §16: owner explicitly accepted retaining the current server-side credential for this release (10 Dec 2026 decision, recorded in session). It remains only in local `.env.local` (gitignored) and Vercel server env — never in Git history, bundles, or responses. Rotation remains recommended before long-term public use.
+- Maturity additions: transaction-detail evidence Sheet, classified API errors + retry, upstream timeouts, in-flight coalescing, per-IP rate limit, analysis-coverage strip, metric tooltips, OG/Twitter cards + generated social image, robots/sitemap, registry evidence fields, live-example labelling, contrast/skip-link a11y. Accounting/classification semantics unchanged (backend diff limited to hardening in `lib/coingecko.ts` timeout/error classification, `lib/cheque.ts` coalescing + price observation, `lib/rateLimit.ts`, `app/api/cheque` error mapping).
+
 ## Pending owner actions (BLOCKED items)
 
 1. Record ≤3-minute demo video per `SUBMISSION.md` script; upload unlisted/public (YouTube/Loom); add URL here.
