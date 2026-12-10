@@ -127,13 +127,21 @@ function rowMatches(row: any, payout: ValuedTransfer): boolean {
   );
 }
 
-async function findInTokenPayouts(mint: string, payout: ValuedTransfer): Promise<any | null> {
+async function findInTokenPayouts(
+  mint: string, payout: ValuedTransfer, pageCache?: Map<string, any>
+): Promise<any | null> {
   let cursor: string | null = null;
   for (let page = 0; page < MAX_PAYOUT_PAGES; page++) {
     const qs = `limit=100` + (cursor ? `&cursor=${encodeURIComponent(cursor)}` : "");
+    const path = `/api/v2/tokens/${mint}/rewards/payouts?${qs}`;
     let body: any;
-    try { body = await sfGet(`/api/v2/tokens/${mint}/rewards/payouts?${qs}`); }
-    catch { return null; }
+    if (pageCache?.has(path)) {
+      body = pageCache.get(path);
+    } else {
+      try { body = await sfGet(path); }
+      catch { return null; }
+      pageCache?.set(path, body);
+    }
     const rows: any[] = body?.rows ?? [];
     for (const row of rows) if (rowMatches(row, payout)) return row;
     // Stop when rows are all older than the payout (desc order).
@@ -199,15 +207,22 @@ export async function resolveLineage(
     launchByAsset.set(asset, launches);
   }
 
+  // Per-call page cache: payouts sharing an asset+candidate coin reuse fetched pages.
+  const pageCache = new Map<string, any>();
+  const corroborationCache = new Map<string, boolean | null>();
+  const corroborateCached = async (lm: string, identity: TokenIdentity | null) => {
+    if (!corroborationCache.has(lm)) corroborationCache.set(lm, await corroborateMintOnChain(lm, identity));
+    return corroborationCache.get(lm) ?? null;
+  };
   for (const payout of confirmed) {
     const k = keyOf(payout);
     let resolved: LineageResult | null = null;
     const launchMints = launchByAsset.get(payout.mint) ?? [];
     for (const lm of launchMints) {
-      const row = await findInTokenPayouts(lm, payout);
+      const row = await findInTokenPayouts(lm, payout, pageCache);
       if (!row) continue;
       const identity = await getTokenIdentity(lm);
-      const corroborated = await corroborateMintOnChain(lm, identity);
+      const corroborated = await corroborateCached(lm, identity);
       if (corroborated === true) {
         resolved = {
           status: "verified",
@@ -240,7 +255,7 @@ export async function resolveLineage(
         if (hit) {
           const lm = String(hit.row.launchMint ?? "");
           const identity = lm ? await getTokenIdentity(lm) : null;
-          const corroborated = lm ? await corroborateMintOnChain(lm, identity) : null;
+          const corroborated = lm ? await corroborateCached(lm, identity) : null;
           if (lm && corroborated === true) {
             resolved = {
               status: "verified",

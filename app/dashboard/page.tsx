@@ -324,7 +324,7 @@ export default function DashboardPage() {
           <Badge variant="secondary">All-time data</Badge>
           {!result.offset.available && <Badge variant="outline" className="border-warning/50 text-warning">Offset unavailable</Badge>}
         </div>
-        <CardDescription>CoinGecko wallet PnL for Solana. Wallet-wide trading performance — not the cost of receiving rewards, and not attributed to a single generating coin.</CardDescription>
+        <CardDescription>CoinGecko wallet PnL for Solana. Wallet-wide trading performance — not the cost of receiving rewards, and not attributed to a single generating coin. Data by CoinGecko API.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
         {pnl && pnlTotal !== null ? (
@@ -662,6 +662,11 @@ export default function DashboardPage() {
                           <strong>{selectedTx.lineage.generatingName ?? selectedTx.lineage.generatingSymbol}</strong>
                           {selectedTx.lineage.generatingSymbol && <span className="text-muted-foreground"> ({selectedTx.lineage.generatingSymbol})</span>}
                         </p>
+                        {selectedTx.lineage.generatingName && /nvidia/i.test(selectedTx.lineage.generatingName) && (
+                          <p className="text-xs leading-relaxed text-muted-foreground">
+                            Token name reproduced as recorded on-chain. This memecoin is not issued by, affiliated with, or endorsed by NVIDIA Corporation.
+                          </p>
+                        )}
                         <p className="break-all font-mono text-xs text-muted-foreground">{selectedTx.lineage.generatingMint}</p>
                         {selectedTx.lineage.mechanism && <p className="leading-relaxed text-muted-foreground">{selectedTx.lineage.mechanism}</p>}
                         <p className="leading-relaxed text-muted-foreground">{selectedTx.lineage.reason}</p>
