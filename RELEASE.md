@@ -23,12 +23,6 @@ No secrets in this file. Key values are never recorded here.
 - Env vars on Vercel (production+preview, server-side Sensitive): `COINGECKO_API_KEY`,
   `COINGECKO_API_BASE_URL`, `SOLANA_RPC_URL`. No `NEXT_PUBLIC_*` secret exists.
 
-## Key rotation status
-
-The previously shared-in-chat key was **not rotated** — owner decision (10 Dec 2026) to keep using it.
-It exists only in local `.env.local` (gitignored) and Vercel server env; it is not in Git history,
-the repo, or frontend bundles. **Recommended before any long-term public use: revoke + rotate in the
-CoinGecko dashboard and update both `.env.local` and Vercel env.**
 
 ## Superteam submission payload (paste-ready, factual)
 
