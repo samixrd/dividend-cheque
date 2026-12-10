@@ -62,6 +62,14 @@ CoinGecko dashboard and update both `.env.local` and Vercel env.**
 - Credential §16: owner explicitly accepted retaining the current server-side credential for this release (10 Dec 2026 decision, recorded in session). It remains only in local `.env.local` (gitignored) and Vercel server env — never in Git history, bundles, or responses. Rotation remains recommended before long-term public use.
 - Maturity additions: transaction-detail evidence Sheet, classified API errors + retry, upstream timeouts, in-flight coalescing, per-IP rate limit, analysis-coverage strip, metric tooltips, OG/Twitter cards + generated social image, robots/sitemap, registry evidence fields, live-example labelling, contrast/skip-link a11y. Accounting/classification semantics unchanged (backend diff limited to hardening in `lib/coingecko.ts` timeout/error classification, `lib/cheque.ts` coalescing + price observation, `lib/rateLimit.ts`, `app/api/cheque` error mapping).
 
+## Submission-readiness sprint (10 Dec 2026, final)
+
+- Production re-validated end-to-end after lineage + optimizations (commit `8f519fa`): kill test **17/17 PASS** on the canonical domain.
+- Primary demo wallet `4eCzkf…6WLA`: **6/6 Verified lineage** (incl. NVDAx→NVDGE `B4yKyV49…`), measured **6.1s** in production.
+- Secondary demo wallet `4EjLEerv…5FfP5`: **0/16 Verified, 16 Unknown** (honest — direct distributor legs absent from official ledger), measured **11.0s** in production.
+- Demo package: `DEMO.md` (timed ≤3-min script, both wallets, do-not-claim list, recording checklist).
+- Credential: rotation **not completed** — owner accepted retaining the current server-side credential (recorded 10 Dec 2026). Rotation checklist: CoinGecko dashboard revoke old key → create new → update Vercel Production+Preview env (`COINGECKO_API_KEY`) and local `.env.local` → redeploy → verify Analyst tier. Never commit/print the value.
+
 ## Pending owner actions (BLOCKED items)
 
 1. Record ≤3-minute demo video per `SUBMISSION.md` script; upload unlisted/public (YouTube/Loom); add URL here.
