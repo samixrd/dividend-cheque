@@ -21,6 +21,7 @@ export interface ValuedTransfer extends RawTransfer {
   classification: Classification;
   distributorLabel?: string;
   priceUsdAtReceipt: number | null;
+  priceObservedAt: string | null;
   priceSource: "coingecko-range-nearest" | "coingecko-history-date" | "unavailable";
   valueUsdAtReceipt: number | null;
   currentPriceUsd: number | null;

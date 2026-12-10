@@ -6,6 +6,8 @@ import {
   LayoutDashboard, ReceiptText, History, BookOpenText, Info, Wallet, RefreshCw,
   ExternalLink, ChevronLeft, ChevronRight, ArrowUpDown, ShieldCheck, Landmark, Scale,
 } from "lucide-react";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent,
   SidebarGroupLabel, SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuButton,
@@ -28,16 +30,18 @@ import { Wordmark } from "@/components/brand";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { RewardCheque } from "@/components/reward-cheque";
 import type { ChequeResult, ValuedTransfer } from "@/lib/types";
-import { DEMO_WALLET } from "@/lib/registry";
+import { DEMO_WALLET, DISTRIBUTOR_EVIDENCE } from "@/lib/registry";
+import { classificationReason } from "@/lib/classify";
 import { isValidSolanaAddress, shortenAddress } from "@/lib/validate";
 import { formatAmount, formatUsd } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
 const LOADING_STEPS = [
-  "Reading this wallet's Solana history…",
-  "Separating confirmed distributor payouts from ordinary transfers…",
-  "Pricing every receipt at the moment it arrived (CoinGecko)…",
-  "Printing your cheque…",
+  "Validating Solana address",
+  "Retrieving wallet transfers",
+  "Classifying incoming transfers",
+  "Valuing payouts historically",
+  "Preparing your cheque",
 ];
 
 type View = "overview" | "cheque" | "history" | "methodology" | "about";
@@ -83,6 +87,7 @@ function PayoutChart({ rows }: { rows: ValuedTransfer[] }) {
         <CardDescription>Historical USD at receipt, CoinGecko-priced. {buckets.length} day{buckets.length === 1 ? "" : "s"} with confirmed payouts.</CardDescription>
       </CardHeader>
       <CardContent>
+        <p className="sr-only">Chart data: {buckets.map(([d, v]) => `${d}: ${formatUsd(v)}`).join("; ")}</p>
         <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Bar chart of confirmed reward value by day">
           <line x1={pad} y1={H - 22} x2={W - pad} y2={H - 22} stroke="var(--color-border)" strokeWidth="1" />
           {buckets.map(([day, v], i) => {
@@ -115,6 +120,10 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(false);
   const [stepIdx, setStepIdx] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [errorCode, setErrorCode] = useState<string | null>(null);
+  const [errorRetryable, setErrorRetryable] = useState(false);
+  const [lastAttempt, setLastAttempt] = useState<{ wallet: string; days: number } | null>(null);
+  const [selectedTx, setSelectedTx] = useState<ValuedTransfer | null>(null);
   const [result, setResult] = useState<ChequeResult | null>(null);
   const [classFilter, setClassFilter] = useState<ClassFilter>("all");
   const [tokenFilter, setTokenFilter] = useState("");
@@ -128,17 +137,21 @@ export default function DashboardPage() {
       setResult(null);
       return;
     }
-    setError(null); setResult(null); setLoading(true); setStepIdx(0); setPage(1);
+    setError(null); setErrorCode(null); setErrorRetryable(false); setLastAttempt({ wallet: w, days: d });
+    setResult(null); setLoading(true); setStepIdx(0); setPage(1);
     const reduced = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const stepTimer = reduced ? null : setInterval(() => setStepIdx((i) => Math.min(i + 1, LOADING_STEPS.length - 1)), 2600);
     try {
       const res = await fetch(`/api/cheque?w=${encodeURIComponent(w)}&days=${d}`);
       const body = await res.json();
-      if (!res.ok) throw new Error(body?.error || `Request failed (${res.status})`);
+      if (!res.ok) throw Object.assign(new Error(body?.error || `Request failed (${res.status})`), { code: body?.code, retryable: body?.retryable });
       setWalletInput(w);
       setResult(body as ChequeResult);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Something went wrong while reading this wallet. Try again.");
+      const err = e as Error & { code?: string; retryable?: boolean };
+      setError(err.message || "Something went wrong while reading this wallet. Try again.");
+      setErrorCode(err.code ?? null);
+      setErrorRetryable(Boolean(err.retryable));
     } finally {
       if (stepTimer) clearInterval(stepTimer);
       setLoading(false);
@@ -216,7 +229,7 @@ export default function DashboardPage() {
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => void connectWallet("phantom")}>Connect Phantom</Button>
           <Button variant="outline" onClick={() => void connectWallet("solflare")}>Connect Solflare</Button>
-          <Button variant="ghost" onClick={() => { setWalletInput(DEMO_WALLET); void analyze(DEMO_WALLET, days); }}>Try the demo wallet</Button>
+          <Button variant="ghost" onClick={() => { setWalletInput(DEMO_WALLET); void analyze(DEMO_WALLET, days); }}>View live example</Button>
           {connected && <Badge variant="secondary" className="font-mono">Connected · {shortenAddress(connected)}</Badge>}
         </div>
         <form className="mt-4 flex flex-col gap-3 lg:flex-row lg:items-start" onSubmit={(e) => { e.preventDefault(); void analyze(walletInput, days); }}>
@@ -236,7 +249,22 @@ export default function DashboardPage() {
           <Button type="submit" disabled={loading}>{loading ? "Reading…" : "Print my cheque"}</Button>
         </form>
         {connectError && <Alert variant="destructive" className="mt-4"><AlertTitle>Wallet connection</AlertTitle><AlertDescription>{connectError}</AlertDescription></Alert>}
-        {error && <Alert variant="destructive" className="mt-4"><AlertTitle>Couldn&apos;t read that wallet</AlertTitle><AlertDescription>{error}</AlertDescription></Alert>}
+        {error && (
+          <Alert variant="destructive" className="mt-4">
+            <AlertTitle>Couldn&apos;t read that wallet{errorCode ? ` (${errorCode.replace(/_/g, " ")})` : ""}</AlertTitle>
+            <AlertDescription>
+              {error}
+              {errorRetryable && lastAttempt && (
+                <span className="mt-2 block">
+                  <Button size="sm" variant="outline" onClick={() => void analyze(lastAttempt.wallet, lastAttempt.days)}>
+                    <RefreshCw className="size-3.5" /> Retry analysis
+                  </Button>
+                </span>
+              )}
+            </AlertDescription>
+          </Alert>
+        )}
+        <p className="mt-3 text-xs text-muted-foreground">Live example uses a public demo wallet whose payouts are computed from real data — it is an example, not your wallet.</p>
         {loading && (
           <div className="mt-5 space-y-2" aria-live="polite">
             <ul className="space-y-1 text-sm">
@@ -263,13 +291,23 @@ export default function DashboardPage() {
   const summaryCards = result && (
     <div className="grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-2 xl:grid-cols-4" role="group" aria-label="Reward summary">
       {[
-        { label: "Historical rewards received", value: formatUsd(result.totals.confirmedHistoricalUsd), note: "Confirmed payouts at receipt-time prices" },
-        { label: "Current estimated value", value: formatUsd(result.totals.confirmedCurrentUsd), note: "Same confirmed payouts at today's price" },
-        { label: "Confirmed payouts", value: String(result.totals.confirmedCount), note: result.totals.unpricedConfirmedCount > 0 ? `${result.totals.unpricedConfirmedCount} unpriced (excluded)` : "All priced where a price exists" },
-        { label: "Potential / unclassified", value: `${result.potential.length} / ${result.unclassified.length}`, note: "Kept separate — never in the headline" },
+        { label: "Historical rewards received", value: formatUsd(result.totals.confirmedHistoricalUsd), note: "Confirmed payouts at receipt-time prices", tip: "Sum of confirmed distributor payouts only, each valued at its CoinGecko price nearest the receipt timestamp. This is the cheque headline — potential rewards are never included." },
+        { label: "Current estimated value", value: formatUsd(result.totals.confirmedCurrentUsd), note: "Same confirmed payouts at today's price", tip: "The same confirmed payouts revalued at the current CoinGecko price. Shown for context — the historical figure is the accounting record." },
+        { label: "Confirmed payouts", value: String(result.totals.confirmedCount), note: result.totals.unpricedConfirmedCount > 0 ? `${result.totals.unpricedConfirmedCount} unpriced (excluded)` : "All priced where a price exists", tip: "Transfers that are both a known reward asset and sent by a verified StonkFun distributor wallet. Unpriced receipts are counted here but excluded from USD totals." },
+        { label: "Potential / unclassified", value: `${result.potential.length} / ${result.unclassified.length}`, note: "Kept separate — never in the headline", tip: "Potential = reward asset from an unverified sender. Unclassified = any other incoming transfer (sample shown). Neither is presented as confirmed income." },
       ].map((c) => (
         <div key={c.label} className="bg-card px-5 py-4">
-          <p className="font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">{c.label}</p>
+          <p className="flex items-center gap-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
+            {c.label}
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button type="button" aria-label={`About: ${c.label}`} className="rounded-full text-muted-foreground/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  <Info className="size-3.5" />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent className="max-w-[260px] text-xs leading-relaxed">{c.tip}</TooltipContent>
+            </Tooltip>
+          </p>
           <p className="mt-2 font-mono text-[26px] font-semibold leading-none tracking-tight">{c.value}</p>
           <p className="mt-2 text-xs text-muted-foreground">{c.note}</p>
         </div>
@@ -381,7 +419,11 @@ export default function DashboardPage() {
                     {t.classification === "potential_reward" && <Badge variant="outline">Potential</Badge>}
                     {t.classification === "unclassified_incoming" && <Badge variant="secondary">Unclassified</Badge>}
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="text-right whitespace-nowrap">
+                    <button type="button" onClick={() => setSelectedTx(t)} aria-label={`View details for ${t.symbol} transfer on ${fmtDate(t.timestamp)}`}
+                      className="mr-2 rounded-md border border-input px-2 py-1 text-xs font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                      Details
+                    </button>
                     <a href={`https://solscan.io/tx/${t.txHash}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm text-primary hover:underline">
                       Solscan <ExternalLink className="size-3.5" />
                     </a>
@@ -431,6 +473,9 @@ export default function DashboardPage() {
 
   return (
     <SidebarProvider>
+      <a href="#dashboard-main" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-sm focus:text-primary-foreground">
+        Skip to dashboard content
+      </a>
       <Sidebar collapsible="icon">
         <SidebarHeader>
           <Link href="/" className="px-2 py-1"><Wordmark /></Link>
@@ -484,7 +529,7 @@ export default function DashboardPage() {
           </div>
         </header>
 
-        <main className="flex-1 min-w-0 space-y-6 p-4 sm:p-6">
+        <main id="dashboard-main" className="flex-1 min-w-0 space-y-6 p-4 sm:p-6">
           {view === "overview" && (
             <>
               {walletPanel}
@@ -497,6 +542,13 @@ export default function DashboardPage() {
                     <Badge variant="outline">Solana Mainnet</Badge>
                     <span>Last analyzed {fmtDate(result.generatedAt)}</span>
                     <Button variant="ghost" size="sm" onClick={() => void analyze(result.wallet, days)}><RefreshCw className="size-3.5" /> Re-analyze</Button>
+                  </div>
+                  <div className="grid gap-x-6 gap-y-2 rounded-lg border border-border bg-card px-4 py-3 text-xs text-muted-foreground sm:grid-cols-2 xl:grid-cols-4" aria-label="Analysis coverage">
+                    <p><span className="font-mono uppercase tracking-wide">Network</span><br /><span className="text-foreground">Solana mainnet · incoming SPL transfers</span></p>
+                    <p><span className="font-mono uppercase tracking-wide">Window queried</span><br /><span className="text-foreground">{result.window.from ? fmtDate(result.window.from) : "—"} → {fmtDate(result.window.to)}</span></p>
+                    <p><span className="font-mono uppercase tracking-wide">Transfer source</span><br /><span className="text-foreground">{result.sources.transfers === "coingecko-analyst" ? "CoinGecko Analyst wallet transfers" : "Solana RPC fallback (labelled)"}</span></p>
+                    <p><span className="font-mono uppercase tracking-wide">Unpriced receipts</span><br /><span className="text-foreground">{result.totals.unpricedConfirmedCount} confirmed excluded from USD totals</span></p>
+                    <p className="sm:col-span-2 xl:col-span-4">Native SOL transfers are excluded by the CoinGecko transfers endpoint; token (SPL/Token-2022) transfers only. This window is not lifetime wallet history — widen the history window for older records, subject to pagination caps noted in Methodology.</p>
                   </div>
                   {summaryCards}
                   <PayoutChart rows={result.confirmed} />
@@ -547,6 +599,65 @@ export default function DashboardPage() {
             </Card>
           )}
         </main>
+
+        <Sheet open={selectedTx !== null} onOpenChange={(open) => { if (!open) setSelectedTx(null); }}>
+          <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-md">
+            {selectedTx && (
+              <>
+                <SheetHeader>
+                  <SheetTitle className="font-serif text-2xl">
+                    {formatAmount(selectedTx.amount)} {selectedTx.symbol}
+                  </SheetTitle>
+                  <SheetDescription>
+                    {selectedTx.classification === "confirmed_reward" ? "Confirmed reward" : selectedTx.classification === "potential_reward" ? "Potential reward" : "Unclassified incoming transfer"}
+                    {" · "}{fmtDate(selectedTx.timestamp)}
+                  </SheetDescription>
+                </SheetHeader>
+                <div className="space-y-5 px-4 pb-6 text-sm">
+                  <dl className="space-y-3">
+                    {[
+                      ["Token name", selectedTx.name],
+                      ["Token symbol", selectedTx.symbol],
+                      ["Mint address", selectedTx.mint],
+                      ["Amount received", `${formatAmount(selectedTx.amount)} ${selectedTx.symbol}`],
+                      ["Sender", selectedTx.fromAddress ?? "Could not be resolved from this data source"],
+                      ["Recipient", selectedTx.toAddress],
+                      ["Receipt timestamp", selectedTx.timestamp],
+                      ["Transaction signature", selectedTx.txHash],
+                      ["Historical value", selectedTx.valueUsdAtReceipt !== null ? formatUsd(selectedTx.valueUsdAtReceipt) : "No historical price available"],
+                      ["Historical price", selectedTx.priceUsdAtReceipt !== null ? `${formatUsd(selectedTx.priceUsdAtReceipt)} per token` : "Unavailable"],
+                      ["Price source", selectedTx.priceSource === "coingecko-range-nearest" ? "CoinGecko market_chart/range — nearest point to receipt time" : selectedTx.priceSource === "coingecko-history-date" ? "CoinGecko daily history price for the receipt date" : "No price source available"],
+                      ["Price observation", selectedTx.priceObservedAt ?? "—"],
+                      ["Current estimated value", selectedTx.valueUsdCurrent !== null ? formatUsd(selectedTx.valueUsdCurrent) : "—"],
+                    ].map(([k, v]) => (
+                      <div key={k} className="border-b border-border pb-2.5">
+                        <dt className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">{k}</dt>
+                        <dd className="mt-1 break-all font-mono text-[13px]">{v}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <div>
+                    <h3 className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Why this classification?</h3>
+                    <p className="mt-1.5 leading-relaxed text-muted-foreground">{classificationReason(selectedTx, result?.wallet ?? selectedTx.toAddress)}</p>
+                    {selectedTx.fromAddress && DISTRIBUTOR_EVIDENCE[selectedTx.fromAddress] && (
+                      <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+                        <strong className="text-foreground">Distributor evidence:</strong> {DISTRIBUTOR_EVIDENCE[selectedTx.fromAddress].evidence} (last verified {DISTRIBUTOR_EVIDENCE[selectedTx.fromAddress].lastVerified})
+                      </p>
+                    )}
+                    <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+                      Transfer facts above come from {result?.sources.transfers === "coingecko-analyst" ? "CoinGecko Analyst wallet transfers" : "Solana RPC fallback"}; the classification is our deterministic rule applied to those facts — inferred, not part of the transfer itself. Historical prices are CoinGecko observations nearest the receipt time (or the daily price), so values are close approximations, not tick-exact fills.
+                    </p>
+                  </div>
+                  <Button asChild className="w-full">
+                    <a href={`https://solscan.io/tx/${selectedTx.txHash}`} target="_blank" rel="noreferrer">
+                      View on Solscan <ExternalLink className="size-4" />
+                    </a>
+                  </Button>
+                </div>
+              </>
+            )}
+          </SheetContent>
+        </Sheet>
       </SidebarInset>
     </SidebarProvider>
   );

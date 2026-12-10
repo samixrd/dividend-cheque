@@ -64,34 +64,34 @@
     "overflow": false
   },
   {
-    "width": 1024,
+    "width": 768,
     "label": "landing",
-    "vw": 1024,
-    "scrollW": 1024,
+    "vw": 768,
+    "scrollW": 768,
     "offenders": [],
     "overflow": false
   },
   {
-    "width": 1024,
+    "width": 768,
     "label": "landing-full",
-    "vw": 1024,
-    "scrollW": 1024,
+    "vw": 768,
+    "scrollW": 768,
     "offenders": [],
     "overflow": false
   },
   {
-    "width": 1024,
+    "width": 768,
     "label": "dashboard-demo",
-    "vw": 1024,
-    "scrollW": 1024,
+    "vw": 768,
+    "scrollW": 768,
     "offenders": [],
     "overflow": false
   },
   {
-    "width": 1024,
+    "width": 768,
     "label": "dashboard-empty",
-    "vw": 1024,
-    "scrollW": 1024,
+    "vw": 768,
+    "scrollW": 768,
     "offenders": [],
     "overflow": false
   },
@@ -124,38 +124,6 @@
     "label": "dashboard-empty",
     "vw": 1440,
     "scrollW": 1440,
-    "offenders": [],
-    "overflow": false
-  },
-  {
-    "width": 1920,
-    "label": "landing",
-    "vw": 1920,
-    "scrollW": 1920,
-    "offenders": [],
-    "overflow": false
-  },
-  {
-    "width": 1920,
-    "label": "landing-full",
-    "vw": 1920,
-    "scrollW": 1920,
-    "offenders": [],
-    "overflow": false
-  },
-  {
-    "width": 1920,
-    "label": "dashboard-demo",
-    "vw": 1920,
-    "scrollW": 1920,
-    "offenders": [],
-    "overflow": false
-  },
-  {
-    "width": 1920,
-    "label": "dashboard-empty",
-    "vw": 1920,
-    "scrollW": 1920,
     "offenders": [],
     "overflow": false
   }

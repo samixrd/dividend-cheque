@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-10T14:20:36.731Z",
+  "generatedAt": "2026-12-10T14:55:17.600Z",
   "hasKey": true,
   "checks": [
     {
@@ -35,12 +35,12 @@
     {
       "name": "GET /onchain/wallets/{demo}/pnl?networks=solana",
       "ok": true,
-      "detail": "realized=103857.20196564164 unrealized=-28067.84028407086 tokens=333"
+      "detail": "realized=103857.20196564161 unrealized=-27964.911717152994 tokens=333"
     },
     {
       "name": "GET /onchain/wallets/{demo}/balances?networks=solana",
       "ok": true,
-      "detail": "total_value_usd=4582.95834040809"
+      "detail": "total_value_usd=4632.31191246485"
     },
     {
       "name": "Public (no-key) wallet PnL correctly rejects",
@@ -50,18 +50,32 @@
     {
       "name": "Public current price works without key",
       "ok": true,
-      "detail": "NVDAx $131.31"
+      "detail": "NVDAx $131.33"
     }
   ],
   "sampleIncoming": [
     {
-      "block_number": 479830170,
-      "tx_hash": "Bm4qWNr6kAnYXb3cUtUGxrAmTiWq19zwQMS4C9ABnfDwiZJxC1K35SHQNgwNVo75UZLhsHvV6gzNDYvk3Pthpvu",
+      "block_number": 479839409,
+      "tx_hash": "3HBkxvwVuibx7L9ujqe62iciMPF2pPHeBX2wibSVXAoXMdux6nCbco6uTa1MMz61dMhfC16M6htzTVVkwKLTnXk6",
+      "direction": "in",
+      "token_address": "ANTBTZQ1EUuTxUs3tfeampxdqTWPHmwyJmcWj4xoAyNe",
+      "amount_raw": "10787",
+      "amount": "0.010787",
+      "block_timestamp": "2026-12-10T14:50:39Z",
+      "from_address": "5KXDF6QnqhBj72hDtJNkkpFaQVUfbFXNybMsp3DiK6tD",
+      "to_address": "4EjLEerv4zEuKbZ4DXoCN7bnxWhqLNvUVoz89DX5FfP5",
+      "name": "Anthropic - Backpack Securities",
+      "symbol": "ANT",
+      "decimals": 6
+    },
+    {
+      "block_number": 479839149,
+      "tx_hash": "MRn1rehaHrtCiEyQK65QieDh7ExaYsj1CkSLFzLa6BPv5QQt2xXf2F8x5xv7M9E6FbkAmeb16UpNQ7HTiXTdbge",
       "direction": "in",
       "token_address": "Xs3oZwbHvqis4NYcf4YKWmEia2eC84wSiVrcYcTqpH8",
-      "amount_raw": "6430365",
-      "amount": "0.06430365",
-      "block_timestamp": "2026-12-10T14:17:46Z",
+      "amount_raw": "6574997",
+      "amount": "0.06574997",
+      "block_timestamp": "2026-12-10T14:49:43Z",
       "from_address": "5KXDF6QnqhBj72hDtJNkkpFaQVUfbFXNybMsp3DiK6tD",
       "to_address": "4EjLEerv4zEuKbZ4DXoCN7bnxWhqLNvUVoz89DX5FfP5",
       "name": "SpaceX xStock",
@@ -69,60 +83,46 @@
       "decimals": 8
     },
     {
-      "block_number": 479829861,
-      "tx_hash": "ju966WH4a6VveyFLRKQ2uvNbUkeuCk1v5uzF3aNbV5YAgArKbKLHUF1HqVQ9QZFJAu5fcDwNB9Zz83TgTb6yhh5",
-      "direction": "in",
-      "token_address": "SKHYhSjuRWHgikq8eRKbtBbpABgJSkd7ytQV14i9EQ3",
-      "amount_raw": "13113",
-      "amount": "0.013113",
-      "block_timestamp": "2026-12-10T14:16:40Z",
-      "from_address": "5KXDF6QnqhBj72hDtJNkkpFaQVUfbFXNybMsp3DiK6tD",
-      "to_address": "4EjLEerv4zEuKbZ4DXoCN7bnxWhqLNvUVoz89DX5FfP5",
-      "name": "SK Hynix - Backpack Securities",
-      "symbol": "SKHY",
-      "decimals": 6
-    },
-    {
-      "block_number": 479828572,
-      "tx_hash": "jq279Kic25NuAusKjmNub9fNpF9neWJhZ7gn9fUCC5vvUKdUBY2d9v7QeUkUc2wEh2gZENobBa54aqPPPQ5KSaW",
+      "block_number": 479838395,
+      "tx_hash": "2rAtvN8P1mqZHYpK6GPhNkKBi26pwwhNQ1yKRDTfZh45SV6Z6j8iXTWoPpern3VDJ4cZQ9JeXhUqBADbQzrjRM3B",
       "direction": "in",
       "token_address": "cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij",
       "amount_raw": "277",
       "amount": "0.00000277",
-      "block_timestamp": "2026-12-10T14:12:02Z",
-      "from_address": "Fr2bMDo3eyrCkAsMJUKnRABkrrkN61nRbDgmfHWP4G3i",
+      "block_timestamp": "2026-12-10T14:47:02Z",
+      "from_address": "BkiG3uQTACtukDHbG7Wu3A4R8WUr2dmLwtLsMRhruX5n",
       "to_address": "4EjLEerv4zEuKbZ4DXoCN7bnxWhqLNvUVoz89DX5FfP5",
       "name": "Coinbase Wrapped BTC",
       "symbol": "cbBTC",
       "decimals": 8
     },
     {
-      "block_number": 479827344,
-      "tx_hash": "2oa8CGuqQspTC6Jmp1BKTCqrL66MrrJqcJMgsuVNgV9BDDLAgtpTC6uB37qAcCNE7tn33RTpJ3Rv36j3PKRPTCjB",
+      "block_number": 479836882,
+      "tx_hash": "21x7VEeqCXeqkz9LyHjWtgG3jV5ZRC4zYPnf9HgMod9hnvVR9ErurFtm5kGM3YkiZeuzLpxjpiKYf8jwDnkSsuKZ",
       "direction": "in",
-      "token_address": "FgLfLhT3QoPWynZ53L3KUUsPhspWbdPUfMtmPfezXci6",
-      "amount_raw": "11026655",
-      "amount": "11.026655",
-      "block_timestamp": "2026-12-10T14:07:38Z",
+      "token_address": "BXBLRssB9cU9QxHZL9dGZXzXzXergzbpky3pLkb6wK9i",
+      "amount_raw": "1886941",
+      "amount": "1.886941",
+      "block_timestamp": "2026-12-10T14:41:37Z",
       "from_address": "5KXDF6QnqhBj72hDtJNkkpFaQVUfbFXNybMsp3DiK6tD",
       "to_address": "4EjLEerv4zEuKbZ4DXoCN7bnxWhqLNvUVoz89DX5FfP5",
-      "name": "xZEC",
-      "symbol": "xZEC",
+      "name": "BOXABL - Backpack Securities",
+      "symbol": "BXBL",
       "decimals": 6
     },
     {
-      "block_number": 479826509,
-      "tx_hash": "47kfU9osbeYSM3JRqn22VScxQdiqE1EaX3dynJJPrTtQWDrzRHRwPf7NXVSqNAMfd3eqE5m1MqnwdzvGteyU5DnR",
+      "block_number": 479836060,
+      "tx_hash": "5YEvo1wV1n5VFb87uzCB7PvvLw3KTdwk8d7AZ7kGEXxitKeri8mNREe36uxb353BV8181yZCFmQDKAvvnBydqn5K",
       "direction": "in",
-      "token_address": "WULFeyfrj1VJKD9HhRTcW8R4g5HefUA11HDEdBv2WxD",
-      "amount_raw": "164849",
-      "amount": "0.164849",
-      "block_timestamp": "2026-12-10T14:04:39Z",
+      "token_address": "Xs8S1uUs1zvS2p7iwtsG3b6fkhpvmwz4GYU3gWAmWHZ",
+      "amount_raw": "280622",
+      "amount": "0.00280622",
+      "block_timestamp": "2026-12-10T14:38:41Z",
       "from_address": "5KXDF6QnqhBj72hDtJNkkpFaQVUfbFXNybMsp3DiK6tD",
       "to_address": "4EjLEerv4zEuKbZ4DXoCN7bnxWhqLNvUVoz89DX5FfP5",
-      "name": "TeraWulf - Backpack Securities",
-      "symbol": "WULF",
-      "decimals": 6
+      "name": "Nasdaq xStock",
+      "symbol": "QQQx",
+      "decimals": 8
     }
   ],
   "distributorNvdaXPayoutsToDemo": [
@@ -302,8 +302,8 @@
     }
   ],
   "demoPnl": {
-    "total_realized_pnl_usd": "103857.20196564164",
-    "total_unrealized_pnl_usd": "-28067.84028407086",
+    "total_realized_pnl_usd": "103857.20196564161",
+    "total_unrealized_pnl_usd": "-27964.911717152994",
     "total_tokens": 333,
     "topTokenStats": [
       {

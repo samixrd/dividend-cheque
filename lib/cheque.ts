@@ -23,7 +23,18 @@ function windowChunks(days: number): Array<{ from: string; to: string }> {
   return chunks;
 }
 
-export async function buildCheque(wallet: string, days: number): Promise<ChequeResult> {
+/** In-flight coalescing: identical concurrent analyses share one upstream pipeline (per server instance). */
+const inFlight = new Map<string, Promise<ChequeResult>>();
+export function buildCheque(wallet: string, days: number): Promise<ChequeResult> {
+  const key = `${wallet}|${days}`;
+  const existing = inFlight.get(key);
+  if (existing) return existing;
+  const p = buildChequeInner(wallet, days).finally(() => { inFlight.delete(key); });
+  inFlight.set(key, p);
+  return p;
+}
+
+async function buildChequeInner(wallet: string, days: number): Promise<ChequeResult> {
   const limitations: string[] = [];
   const chunks = windowChunks(days);
   const windowFrom = chunks.length ? chunks[chunks.length - 1].from : null;
@@ -85,16 +96,19 @@ export async function buildCheque(wallet: string, days: number): Promise<ChequeR
     const t = c.t;
     const amt = parseAmount(t.amount);
     let price: number | null = null;
+    let priceObservedAt: string | null = null;
     let priceSource: ValuedTransfer["priceSource"] = "unavailable";
     // Intraday nearest point first (closest to receipt timestamp), then daily history.
-    price = await fetchRangePriceUsd(t.mint, t.timestamp);
+    const obs = await fetchRangePriceUsd(t.mint, t.timestamp);
+    price = obs.usd;
+    priceObservedAt = obs.observedAt;
     if (price !== null) priceSource = "coingecko-range-nearest";
     else {
       const coinId = await resolveCoinId(t.mint);
       if (coinId) {
         const date = t.timestamp.slice(0, 10);
         price = await fetchHistoryPriceUsd(coinId, date);
-        if (price !== null) priceSource = "coingecko-history-date";
+        if (price !== null) { priceSource = "coingecko-history-date"; priceObservedAt = `${date} (daily)`; }
       }
     }
     const cur = currentPrices[t.mint] ?? null;
@@ -103,6 +117,7 @@ export async function buildCheque(wallet: string, days: number): Promise<ChequeR
       classification: c.classification,
       distributorLabel: c.distributorLabel,
       priceUsdAtReceipt: price,
+      priceObservedAt,
       priceSource,
       valueUsdAtReceipt: price !== null ? amt * price : null,
       currentPriceUsd: cur,
@@ -169,7 +184,7 @@ export async function buildCheque(wallet: string, days: number): Promise<ChequeR
     potential,
     unclassified: rest.slice(0, 25).map((c) => ({
       ...c.t, classification: c.classification, distributorLabel: undefined,
-      priceUsdAtReceipt: null, priceSource: "unavailable" as const, valueUsdAtReceipt: null,
+      priceUsdAtReceipt: null, priceObservedAt: null, priceSource: "unavailable" as const, valueUsdAtReceipt: null,
       currentPriceUsd: null, valueUsdCurrent: null,
     })),
     totals: {
